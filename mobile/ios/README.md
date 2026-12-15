@@ -56,7 +56,7 @@ AltServer/Sideloadly.
 2. Actions → **iOS IPA (unsigned)** → **Run workflow**. Workflow сам проверит,
    что игра попала в бандл (`DragonLARP.app/webapp/index.html`).
 3. Дождись зелёной галочки, скачай артефакт `DragonLARP-unsigned-ipa`,
-   внутри `DragonLARP-unsigned.ipa` (ad-hoc подпись, версия 1.5 / build 6).
+   внутри `DragonLARP-unsigned.ipa` (ad-hoc подпись, версия 1.6 / build 7).
 4. На Windows поставь **AltServer** (altstore.io) и **Sideloadly** или сам
    AltStore; подключи iPhone, войди в Apple ID.
 5. AltStore: **My Apps → +** → выбери `DragonLARP-unsigned.ipa`. AltStore
