@@ -29,6 +29,15 @@ export function slotCard(slot, { large = false } = {}) {
 
 export const GAME_CARDS = [
   {
+    id: "shells",
+    name: "Напёрстки",
+    desc: "3 / 5 / 8 чаш · угадай шарик · до ×7.76",
+    href: "#/shells",
+    theme: "shells",
+    badge: "Новое",
+    art: ["🥤", "⚪"],
+  },
+  {
     id: "cases",
     name: "NFT-кейсы",
     desc: "Подарки в инвентарь · RTP ≈ 97%",

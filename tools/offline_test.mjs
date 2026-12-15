@@ -78,6 +78,11 @@ for (let step = 1; step <= boot.games.stairs.steps; step += 1) {
   ok(rtp > 0.955 && rtp < 0.985, `RTP stairs на шаге ${step} = ${rtp.toFixed(4)}`);
 }
 
+for (const item of boot.games.shells.options) {
+  const rtp = item.multiplier / item.cups;
+  ok(rtp > 0.965 && rtp < 0.975, `RTP напёрстков на ${item.cups} чаш = ${(rtp * 100).toFixed(2)}%`);
+}
+
 /* ---------------------------------------------------------------- кликер */
 
 const tapsBefore = call("GET", "/me").me;
@@ -240,6 +245,66 @@ for (let i = 0; i < 20; i += 1) {
 }
 ok(flips.length === 20, "20 бросков монетки");
 ok(call("GET", "/coinflip/state").history.length <= 14, "история монетки ограничена");
+
+/* --------------------------------------------------------------- напёрстки */
+
+eq(call("GET", "/shells/active").game, null, "активной игры в напёрстках нет");
+expectError(
+  () => call("POST", "/shells/start", { amount_cents: 20, cups: 4 }),
+  400,
+  "четыре чаши отклонены",
+);
+
+const shellsBefore = call("GET", "/me").me.balance_cents;
+const shellsGame = call("POST", "/shells/start", { amount_cents: 20, cups: 3 });
+eq(shellsGame.game.cups, 3, "игра на три чаши");
+eq(shellsGame.game.status, "active", "игра активна");
+eq(shellsGame.game.winning_cup, null, "позиция шарика скрыта во время игры");
+eq(shellsGame.game.potential_payout_cents, 58, "потенциальная выплата ×2.91 от 20");
+eq(call("GET", "/me").me.balance_cents, shellsBefore - 20, "ставка напёрстков списана");
+expectError(
+  () => call("POST", "/shells/start", { amount_cents: 20, cups: 5 }),
+  400,
+  "вторая партия при активной отклонена",
+);
+
+const shellsPick = call("POST", "/shells/pick", { game_id: shellsGame.game.id, cup: 0 });
+ok(shellsPick.game.status === "won" || shellsPick.game.status === "lost", "выбор чаши завершил игру");
+ok(
+  shellsPick.game.winning_cup >= 0 && shellsPick.game.winning_cup < 3,
+  "позиция шарика раскрыта в диапазоне",
+);
+eq(shellsPick.game.picked_cup, 0, "выбранная чаша записана");
+if (shellsPick.game.won) {
+  eq(shellsPick.game.payout_cents, 58, "выигрыш ×2.91 от ставки");
+  eq(
+    call("GET", "/me").me.balance_cents,
+    shellsBefore - 20 + 58,
+    "выигрыш напёрстков зачислен",
+  );
+} else {
+  eq(shellsPick.game.payout_cents, 0, "проигрыш без выплаты");
+  eq(call("GET", "/me").me.balance_cents, shellsBefore - 20, "проигрыш не вернул ставку");
+}
+expectError(
+  () => call("POST", "/shells/pick", { game_id: shellsGame.game.id, cup: 1 }),
+  400,
+  "повторный выбор в завершённой игре отклонён",
+);
+eq(call("GET", "/shells/active").game, null, "после игры активной партии нет");
+
+const eightCups = call("POST", "/shells/start", { amount_cents: 15, cups: 8 });
+eq(eightCups.game.cups, 8, "игра на восемь чаш");
+eq(eightCups.game.multiplier, 7.76, "множитель восьми чаш ×7.76");
+eq(eightCups.game.potential_payout_cents, 116, "потенциальная выплата ×7.76 от 15");
+expectError(
+  () => call("POST", "/shells/pick", { game_id: eightCups.game.id, cup: 8 }),
+  400,
+  "чаша вне диапазона отклонена",
+);
+const eightPick = call("POST", "/shells/pick", { game_id: eightCups.game.id, cup: 7 });
+ok(eightPick.game.winning_cup >= 0 && eightPick.game.winning_cup < 8, "шарик в одной из восьми чаш");
+eq(eightPick.game.picked_cup, 7, "выбрана последняя чаша");
 
 /* ------------------------------------------------------------- NFT-кейсы */
 

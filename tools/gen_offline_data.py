@@ -18,7 +18,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 
 from app import config, gifts, nft  # noqa: E402
-from app.games import coinflip, plinko, roulette, slots, stairs  # noqa: E402
+from app.games import coinflip, plinko, roulette, shells, slots, stairs  # noqa: E402
 
 OUT = BASE_DIR / "webapp" / "js" / "offline" / "data.js"
 
@@ -54,6 +54,11 @@ def build() -> dict:
                 "number_multiplier": roulette.NUMBER_MULTIPLIER,
             },
             "coinflip": {"multiplier": coinflip.PAYOUT_MULTIPLIER},
+            "shells": {
+                "cups": list(shells.CUPS_OPTIONS),
+                "options": shells.public_options(),
+                "rtp": shells.RTP,
+            },
             "limits": {
                 "min_bet_cents": config.MIN_BET_CENTS,
                 "max_bet_cents": config.MAX_BET_CENTS,
@@ -90,6 +95,11 @@ def build() -> dict:
             "number_multiplier": roulette.NUMBER_MULTIPLIER,
         },
         "coinflip": {"multiplier": coinflip.PAYOUT_MULTIPLIER},
+        "shells": {
+            "cups": list(shells.CUPS_OPTIONS),
+            "rtp": shells.RTP,
+            "options": shells.public_options(),
+        },
         "market": {
             "source": gifts.MARKET_SOURCE,
             "date": gifts.MARKET_SNAPSHOT_DATE,

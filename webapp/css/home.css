@@ -295,6 +295,8 @@
 .game-cover-mini.theme-roulette { background: linear-gradient(135deg, #3a0d1a 0%, #d81e3f 55%, #12a150 100%); }
 .theme-coinflip .slot-art,
 .game-cover-mini.theme-coinflip { background: linear-gradient(135deg, #5a3a05 0%, #ffb000 55%, #ffe08a 100%); }
+.theme-shells .slot-art,
+.game-cover-mini.theme-shells { background: linear-gradient(135deg, #06301d 0%, #12a05e 55%, #ffd166 100%); }
 .theme-cases .slot-art,
 .game-cover-mini.theme-cases { background: linear-gradient(135deg, #0e3b35 0%, #1c8f6a 55%, #ffc233 100%); }
 .theme-upgrade .slot-art,
@@ -401,6 +403,7 @@
 .game-card.theme-stairs { background: linear-gradient(140deg, #eef2ff 0%, #d7e1ff 55%, #aebfff 100%); }
 .game-card.theme-roulette { background: linear-gradient(140deg, #fff0f2 0%, #ffd7dd 55%, #ffaab5 100%); }
 .game-card.theme-coinflip { background: linear-gradient(140deg, #fff9e8 0%, #ffedb8 55%, #ffd166 100%); }
+.game-card.theme-shells { background: linear-gradient(140deg, #effbf4 0%, #cdf4dd 55%, #8fe3b4 100%); }
 .game-card.theme-cases { background: linear-gradient(140deg, #effbf6 0%, #cdf2e2 55%, #8fdcbd 100%); }
 .game-card.theme-upgrade { background: linear-gradient(140deg, #f3f1ec 0%, #e8dfcb 55%, #ffd88a 100%); }
 

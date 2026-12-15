@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from . import config, device_login, economy, gifts, nft
 from .auth import issue_token, verify_init_data, verify_token
-from .games import coinflip, crash, mines, plinko, roulette, slots, stairs
+from .games import coinflip, crash, mines, plinko, roulette, shells, slots, stairs
 
 router = APIRouter()
 
@@ -94,6 +94,15 @@ class StairsStepIn(BaseModel):
 
 class StairsCashoutIn(BaseModel):
     game_id: int
+
+
+class ShellsStartIn(BetIn):
+    cups: int = Field(ge=3, le=8)
+
+
+class ShellsPickIn(BaseModel):
+    game_id: int
+    cup: int = Field(ge=0, le=7)
 
 
 class RouletteIn(BetIn):
@@ -295,6 +304,11 @@ async def games_catalog() -> dict[str, Any]:
             "number_multiplier": roulette.NUMBER_MULTIPLIER,
         },
         "coinflip": {"multiplier": coinflip.PAYOUT_MULTIPLIER},
+        "shells": {
+            "cups": list(shells.CUPS_OPTIONS),
+            "options": shells.public_options(),
+            "rtp": shells.RTP,
+        },
         "limits": {
             "min_bet_cents": config.MIN_BET_CENTS,
             "max_bet_cents": config.MAX_BET_CENTS,
@@ -496,6 +510,41 @@ async def stairs_cashout(
     body: StairsCashoutIn, user: dict[str, Any] = Depends(current_user)
 ) -> dict[str, Any]:
     game, row, error = await stairs.cashout(int(user["id"]), body.game_id)
+    if error and game is None:
+        raise HTTPException(status_code=404, detail=error)
+    if error:
+        raise HTTPException(status_code=400, detail=error)
+    assert game is not None
+    row = row or await economy.touch_user(int(user["id"]))
+    return {"game": game, "me": me_payload(row)}
+
+
+# --------------------------------------------------------------------------- напёрстки
+
+
+@router.get("/shells/active")
+async def shells_active(user: dict[str, Any] = Depends(current_user)) -> dict[str, Any]:
+    game = await shells.active_game(int(user["id"]))
+    return {"game": shells._state(game) if game else None}
+
+
+@router.post("/shells/start")
+async def shells_start(
+    body: ShellsStartIn, user: dict[str, Any] = Depends(current_user)
+) -> dict[str, Any]:
+    game, row, error = await shells.start(int(user["id"]), body.amount_cents, body.cups)
+    if error:
+        raise HTTPException(status_code=400, detail=error)
+    assert game is not None
+    row = row or await economy.touch_user(int(user["id"]))
+    return {"game": game, "me": me_payload(row)}
+
+
+@router.post("/shells/pick")
+async def shells_pick(
+    body: ShellsPickIn, user: dict[str, Any] = Depends(current_user)
+) -> dict[str, Any]:
+    game, row, error = await shells.pick(int(user["id"]), body.game_id, body.cup)
     if error and game is None:
         raise HTTPException(status_code=404, detail=error)
     if error:

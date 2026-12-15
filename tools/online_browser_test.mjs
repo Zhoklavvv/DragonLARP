@@ -6,6 +6,7 @@
  */
 
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -15,7 +16,18 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SHOT = path.resolve(HERE, "..", "mobile", "android", "dist", "online-login.png");
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const BASE = process.env.BASE_URL || "http://127.0.0.1:8000/";
-const PORT = 9334;
+
+async function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+const PORT = await freePort();
 
 const profile = path.join(os.tmpdir(), `dragonlarp-online-${Date.now()}`);
 const edge = spawn(

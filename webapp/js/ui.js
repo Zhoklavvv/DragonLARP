@@ -27,6 +27,7 @@ const ICONS = {
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3"/><path d="M12 13v4M8.5 21h7M9.5 17h5"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m5.6 5.6 2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
   stairs: '<path d="M3 20h4v-4h4v-4h4V8h4V4"/><path d="M3 20h18"/>',
+  shells: '<path d="M7 4h10l-1.2 9a3 3 0 0 1-3 2.6h-1.6a3 3 0 0 1-3-2.6L7 4Z"/><circle cx="12" cy="19" r="2"/><path d="M4 22h16"/>',
   wheel:
     '<circle cx="12" cy="12" r="8.7"/><circle cx="12" cy="12" r="2.1"/><path d="M12 3.3v6.6M12 14.1v6.6M3.3 12h6.6M14.1 12h6.6M5.9 5.9l4.7 4.7M13.4 13.4l4.7 4.7M18.1 5.9l-4.7 4.7M10.6 13.4l-4.7 4.7"/>',
   flip: '<circle cx="10" cy="12" r="6.2"/><path d="M16 7.6a6.2 6.2 0 0 1 0 8.8"/><path d="m14.6 4.8 2.4 2.4-2.4 2.4"/><path d="m9.4 19.2-2.4-2.4 2.4-2.4"/>',

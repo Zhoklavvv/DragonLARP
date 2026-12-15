@@ -464,6 +464,34 @@ export const DATA = {
   "coinflip":{
    "multiplier":1.94
   },
+  "shells":{
+   "cups":[
+    3,
+    5,
+    8
+   ],
+   "options":[
+    {
+     "cups":3,
+     "multiplier":2.91,
+     "chance":0.333333,
+     "rtp":0.97
+    },
+    {
+     "cups":5,
+     "multiplier":4.85,
+     "chance":0.2,
+     "rtp":0.97
+    },
+    {
+     "cups":8,
+     "multiplier":7.76,
+     "chance":0.125,
+     "rtp":0.97
+    }
+   ],
+   "rtp":0.97
+  },
   "limits":{
    "min_bet_cents":1,
    "max_bet_cents":100000
@@ -1845,6 +1873,34 @@ export const DATA = {
  },
  "coinflip":{
   "multiplier":1.94
+ },
+ "shells":{
+  "cups":[
+   3,
+   5,
+   8
+  ],
+  "rtp":0.97,
+  "options":[
+   {
+    "cups":3,
+    "multiplier":2.91,
+    "chance":0.333333,
+    "rtp":0.97
+   },
+   {
+    "cups":5,
+    "multiplier":4.85,
+    "chance":0.2,
+    "rtp":0.97
+   },
+   {
+    "cups":8,
+    "multiplier":7.76,
+    "chance":0.125,
+    "rtp":0.97
+   }
+  ]
  },
  "market":{
   "source":"Fragment · медиана 60 продаж",

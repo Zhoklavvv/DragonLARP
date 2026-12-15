@@ -24,6 +24,7 @@ import * as profile from "./views/profile.js";
 import * as stairs from "./views/stairs.js";
 import * as roulette from "./views/roulette.js";
 import * as coinflip from "./views/coinflip.js";
+import * as shells from "./views/shells.js";
 import * as cases from "./views/cases.js";
 import * as upgrade from "./views/upgrade.js";
 
@@ -37,6 +38,7 @@ const VIEWS = {
   stairs,
   roulette,
   coinflip,
+  shells,
   cases,
   upgrade,
   clicker,
@@ -58,6 +60,7 @@ const GAME_LINKS = [
   { id: "stairs", label: "Stairs", icon: "stairs", href: "#/stairs" },
   { id: "roulette", label: "Рулетка", icon: "wheel", href: "#/roulette" },
   { id: "coinflip", label: "Монетка", icon: "flip", href: "#/coinflip" },
+  { id: "shells", label: "Напёрстки", icon: "shells", href: "#/shells" },
   { id: "plinko", label: "Plinko", icon: "plinko", href: "#/plinko" },
   { id: "mines", label: "Miner", icon: "bomb", href: "#/mines" },
   { id: "cases", label: "NFT-кейсы", icon: "case", href: "#/cases" },
@@ -198,6 +201,7 @@ function openRules() {
         <li><b>Stairs</b> — выбирай одну из 7 дорожек и поднимайся на 12 шагов; камень на твоей дорожке сжигает ставку. RTP около 97%.</li>
         <li><b>Рулетка</b> — 15 секторов: красное, чёрное и зеро. Ставки на цвет (×2.08) или точное число (×14.55). RTP около 97%.</li>
         <li><b>Монетка</b> — орёл или решка, выплата ×1.94. RTP 97%.</li>
+        <li><b>Напёрстки</b> — 3, 5 или 8 чаш и шарик под одной. После перемешивания выбери чашу: угадал — выплата ×2.91, ×4.85 или ×7.76. RTP 97%.</li>
         <li><b>NFT-кейсы</b> — открывай кейсы и получай подарки Telegram с анимациями в инвентарь. Подарок можно продать в баланс или отправить в NFT-апгрейд. RTP кейсов 96.7–97.4%.</li>
         <li><b>NFT-Апгрейд</b> — выбери свои подарки и/или сумму баланса, затем цель подороже. Шанс = ставка × 0.97 / цена цели (не больше 95%). Стрелка на статичном колесе показывает исход: при успехе предмет из цели падает в инвентарь, при неудаче ставка сгорает.</li>
         <li><b>Звук</b> — эффекты синтезируются прямо в браузере; переключатель слева от флага валюты (на мобильном — вместо флага).</li>

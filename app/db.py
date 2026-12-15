@@ -83,6 +83,21 @@ CREATE TABLE IF NOT EXISTS stairs_games (
 CREATE INDEX IF NOT EXISTS idx_stairs_user ON stairs_games(user_id, status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_stairs_one_active ON stairs_games(user_id) WHERE status = 'active';
 
+CREATE TABLE IF NOT EXISTS shells_games (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL,
+    bet_cents   INTEGER NOT NULL,
+    cups        INTEGER NOT NULL,
+    winning_cup INTEGER NOT NULL,
+    picked_cup  INTEGER,
+    status      TEXT NOT NULL DEFAULT 'active',
+    payout_cents INTEGER,
+    created_at  REAL NOT NULL,
+    ended_at    REAL
+);
+CREATE INDEX IF NOT EXISTS idx_shells_user ON shells_games(user_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_shells_one_active ON shells_games(user_id) WHERE status = 'active';
+
 CREATE TABLE IF NOT EXISTS nft_items (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id     INTEGER NOT NULL,

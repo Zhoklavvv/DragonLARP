@@ -26,6 +26,7 @@ const SLOTS = DATA.slots;
 const STAIRS = DATA.stairs;
 const ROULETTE = DATA.roulette;
 const COINFLIP = DATA.coinflip;
+const SHELLS = DATA.shells;
 
 /* ------------------------------------------------------------------ ошибки */
 
@@ -142,6 +143,7 @@ function freshState() {
     items: [],
     mines: [],
     stairs: [],
+    shells: [],
     tx: [],
     roulette_history: [],
     coinflip_history: [],
@@ -175,6 +177,7 @@ function load() {
     merged.tx = Array.isArray(parsed.tx) ? parsed.tx : [];
     merged.mines = Array.isArray(parsed.mines) ? parsed.mines : [];
     merged.stairs = Array.isArray(parsed.stairs) ? parsed.stairs : [];
+    merged.shells = Array.isArray(parsed.shells) ? parsed.shells : [];
     merged.roulette_history = Array.isArray(parsed.roulette_history) ? parsed.roulette_history : [];
     merged.coinflip_history = Array.isArray(parsed.coinflip_history) ? parsed.coinflip_history : [];
     clampUser(merged.user);
@@ -720,6 +723,85 @@ function stairsCashout(body) {
   winMoney(payout, "stairs_cashout", { step: stepCount, multiplier });
   persist();
   return { game: stairsState(game), me: mePayload() };
+}
+
+/* -------------------------------------------------------------- напёрстки */
+
+function shellsState(game) {
+  const option = SHELLS.options.find((item) => item.cups === game.cups);
+  const multiplier = game.multiplier ?? option?.multiplier ?? 0;
+  const revealed = game.status !== "active";
+  return {
+    id: game.id,
+    bet_cents: game.bet_cents,
+    cups: game.cups,
+    status: game.status,
+    multiplier,
+    chance: roundTo(1 / game.cups, 6),
+    potential_payout_cents: pyRound(game.bet_cents * multiplier),
+    payout_cents: game.payout_cents || 0,
+    picked_cup: game.picked_cup ?? null,
+    winning_cup: revealed ? game.winning_cup : null,
+    won: game.status === "won",
+  };
+}
+
+function activeShells() {
+  return state.shells.find((game) => game.status === "active") || null;
+}
+
+function shellsStart(body) {
+  const amount = assertBet(body);
+  const cups = Math.trunc(Number(body?.cups));
+  const option = SHELLS.options.find((item) => item.cups === cups);
+  if (!option) throw new EngineError("Выбери 3, 5 или 8 чаш", 400);
+  if (activeShells()) throw new EngineError("Сначала заверши текущую игру", 400);
+
+  accrue();
+  if (state.user.balance_cents < amount) throw new EngineError("Недостаточно средств", 400);
+  betMoney(amount, "shells_bet", { cups, multiplier: option.multiplier });
+
+  const game = {
+    id: state.seq.game++,
+    bet_cents: amount,
+    cups,
+    multiplier: option.multiplier,
+    winning_cup: randInt(cups),
+    picked_cup: null,
+    status: "active",
+    payout_cents: 0,
+    created_at: now(),
+  };
+  state.shells.push(game);
+  persist();
+  return { game: shellsState(game), me: mePayload() };
+}
+
+function shellsPick(body) {
+  const gameId = Math.trunc(Number(body?.game_id));
+  const cup = Math.trunc(Number(body?.cup));
+  const game = state.shells.find((item) => item.id === gameId);
+  if (!game) throw new EngineError("Игра не найдена", 404);
+  if (game.status !== "active") throw new EngineError("Игра уже завершена", 400);
+  if (!(cup >= 0 && cup < game.cups)) throw new EngineError("Такой чаши нет", 400);
+
+  accrue();
+  game.picked_cup = cup;
+  game.ended_at = now();
+  if (cup === game.winning_cup) {
+    game.status = "won";
+    game.payout_cents = pyRound(game.bet_cents * game.multiplier);
+    winMoney(game.payout_cents, "shells_win", {
+      cups: game.cups,
+      cup,
+      multiplier: game.multiplier,
+    });
+  } else {
+    game.status = "lost";
+    game.payout_cents = 0;
+  }
+  persist();
+  return { game: shellsState(game), me: mePayload() };
 }
 
 /* --------------------------------------------------------------- roulette */
@@ -1441,6 +1523,12 @@ export function handle(method, path, body = {}) {
       return ok(stairsStep(body));
     case "POST /stairs/cashout":
       return ok(stairsCashout(body));
+    case "GET /shells/active":
+      return ok({ game: activeShells() ? shellsState(activeShells()) : null });
+    case "POST /shells/start":
+      return ok(shellsStart(body));
+    case "POST /shells/pick":
+      return ok(shellsPick(body));
     case "GET /roulette/state":
       return ok({
         wheel: ROULETTE.wheel.slice(),

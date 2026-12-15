@@ -122,6 +122,7 @@ def prepare_test_user(user_id: int = 555_000_999) -> None:
             con.execute("DELETE FROM nft_items WHERE user_id = ?", (user_id,))
             con.execute("DELETE FROM stairs_games WHERE user_id = ?", (user_id,))
             con.execute("DELETE FROM mines_games WHERE user_id = ?", (user_id,))
+            con.execute("DELETE FROM shells_games WHERE user_id = ?", (user_id,))
     finally:
         con.close()
 
@@ -188,7 +189,8 @@ def main() -> None:
     catalog = call("GET", "/games")
     print(
         f"catalog: slots={len(catalog['slots'])} plinko_rows={catalog['plinko']['rows']} "
-        f"stairs_lanes={catalog['stairs']['lanes']} wheel={len(catalog['roulette']['wheel'])}"
+        f"stairs_lanes={catalog['stairs']['lanes']} wheel={len(catalog['roulette']['wheel'])} "
+        f"shells={catalog['shells']['cups']}"
     )
 
     tapped = call("POST", "/clicker/tap", {"taps": 25}, token)
@@ -264,6 +266,31 @@ def main() -> None:
     cfs = call("GET", "/coinflip/state")
     print(f"coinflip state: history={len(cfs['history'])} mult={cfs['multiplier']}")
     expect_error("POST", "/coinflip/flip", {"amount_cents": 10, "side": "edge"}, token, 422)
+
+    # --- Напёрстки: 3/5/8 чаш, ставка, скрытый шарик и выбор
+    shells_cfg = call("GET", "/games")["shells"]
+    assert shells_cfg["cups"] == [3, 5, 8], shells_cfg["cups"]
+    assert abs(shells_cfg["rtp"] - 0.97) < 1e-9
+    expect_error("POST", "/shells/start", {"amount_cents": 10, "cups": 4}, token, 400)
+    sg = call("POST", "/shells/start", {"amount_cents": 10, "cups": 3}, token)["game"]
+    assert sg["status"] == "active" and sg["winning_cup"] is None, sg
+    print(
+        f"shells: id={sg['id']} cups={sg['cups']} mult={sg['multiplier']} "
+        f"prize={money(sg['potential_payout_cents'])}"
+    )
+    expect_error("POST", "/shells/start", {"amount_cents": 10, "cups": 3}, token, 400)
+    pick = call("POST", "/shells/pick", {"game_id": sg["id"], "cup": 0}, token)["game"]
+    print(f"  pick 1: won={pick['won']} ball={pick['winning_cup']} payout={money(pick['payout_cents'])}")
+    expect_error("POST", "/shells/pick", {"game_id": sg["id"], "cup": 1}, token, 400)
+    assert call("GET", "/shells/active", token=token)["game"] is None
+    sg8 = call("POST", "/shells/start", {"amount_cents": 10, "cups": 8}, token)["game"]
+    expect_error("POST", "/shells/pick", {"game_id": sg8["id"], "cup": 8}, token, 422)
+    pick8 = call("POST", "/shells/pick", {"game_id": sg8["id"], "cup": 7}, token)["game"]
+    print(f"  pick 8: won={pick8['won']} ball={pick8['winning_cup']} payout={money(pick8['payout_cents'])}")
+    sg5 = call("POST", "/shells/start", {"amount_cents": 10, "cups": 5}, token)["game"]
+    expect_error("POST", "/shells/pick", {"game_id": sg5["id"], "cup": 7}, token, 400)
+    pick5 = call("POST", "/shells/pick", {"game_id": sg5["id"], "cup": 4}, token)["game"]
+    print(f"  pick 5: won={pick5['won']} ball={pick5['winning_cup']} payout={money(pick5['payout_cents'])}")
 
     # --- NFT-кейсы, инвентарь и апгрейд-рулетка
     catalog_nft = call("GET", "/cases")

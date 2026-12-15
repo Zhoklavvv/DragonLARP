@@ -12,6 +12,7 @@
  */
 
 import http from "node:http";
+import net from "node:net";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -24,7 +25,20 @@ const SHOT = path.resolve(
   process.env.DM_SHOT || path.join(HERE, "..", "mobile", "android", "dist", "offline-home.png"),
 );
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const PORT = 9333;
+
+/* Фиксированный порт 9333 может быть занят adb/другим отладчиком, поэтому
+   забираем свободный порт у системы. */
+async function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+const PORT = await freePort();
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -206,7 +220,7 @@ const report = await evaluate(`(async () => {
   out.pill = Boolean(document.querySelector(".mode-pill"));
   out.headerBalance = document.querySelector("#balanceVal")?.textContent || "";
 
-  const routes = ["home", "slots", "plinko", "crash", "mines", "clicker", "profile", "stairs", "roulette", "coinflip", "cases", "upgrade"];
+  const routes = ["home", "slots", "plinko", "crash", "mines", "clicker", "profile", "stairs", "roulette", "coinflip", "shells", "cases", "upgrade"];
   for (const route of routes) {
     location.hash = "#/" + route;
     await sleep(450);
@@ -250,6 +264,12 @@ const report = await evaluate(`(async () => {
   await play("plinko", () => api.post("/plinko/drop", { amount_cents: 10, rows: 12, risk: "medium" }));
   await play("roulette", () => api.post("/roulette/spin", { amount_cents: 10, bet_type: "red" }));
   await play("coinflip", () => api.post("/coinflip/flip", { amount_cents: 10, side: "heads" }));
+
+  await fund(30);
+  const shells = await play("shells-start", () => api.post("/shells/start", { amount_cents: 10, cups: 5 }));
+  if (shells) {
+    await play("shells-pick", () => api.post("/shells/pick", { game_id: shells.game.id, cup: 2 }));
+  }
 
   await fund(40);
   const mines = await play("mines-start", () => api.post("/mines/start", { amount_cents: 10, mines: 2 }));
@@ -394,6 +414,62 @@ if (!crashResult.cashedOut || crashResult.cashedOut <= 1) fail("кэшаут Cra
 if (!(crashResult.balanceAfterCash > crashResult.balanceBeforeBet)) {
   fail("кэшаут Crash не увеличил баланс");
 }
+
+/* Скриншоты «Напёрстков»: перемешивание, выбор чаши и открытый шарик. */
+async function saveShot(file) {
+  const data = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, Buffer.from(data.data, "base64"));
+  console.log(`Скриншот: ${file}`);
+}
+
+const shellsUi = await evaluate(`(async () => {
+  const mod = await import("/js/api.js");
+  const api = mod.api;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  location.hash = "#/shells";
+  await sleep(600);
+  document.querySelector('[data-cups="5"]').click();
+  document.querySelector("#shellsAction").click();
+  await sleep(340);
+  return {
+    cups: document.querySelectorAll(".shell-cup").length,
+    shuffling: document.querySelectorAll(".shell-cup.is-shuffling").length,
+    status: document.querySelector("#shellsStatus").textContent.trim(),
+    balance: (await api.get("/me")).me.balance_cents,
+  };
+})()`);
+if (shellsUi.cups !== 5) fail(`в напёрстках ${shellsUi.cups} чаш вместо 5`);
+if (shellsUi.shuffling !== 5) fail("чаши не перемешиваются после старта");
+console.log(`Напёрстки: чаш ${shellsUi.cups}, перемешивается ${shellsUi.shuffling}, статус «${shellsUi.status}»`);
+await saveShot(path.resolve(path.dirname(SHOT), "offline-shells-shuffle.png"));
+
+await evaluate(`(async () => { await new Promise((r) => setTimeout(r, 1900)); })()`);
+const pickUi = await evaluate(`(async () => ({
+  pickable: document.querySelectorAll(".shell-cup:not(:disabled)").length,
+  status: document.querySelector("#shellsStatus").textContent.trim(),
+}))()`);
+if (pickUi.pickable !== 5) fail(`после перемешивания доступно ${pickUi.pickable} чаш вместо 5`);
+console.log(`Напёрстки: выбор доступен (${pickUi.pickable}), статус «${pickUi.status}»`);
+await saveShot(path.resolve(path.dirname(SHOT), "offline-shells-pick.png"));
+
+const resultUi = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  document.querySelector('[data-cup="2"]').click();
+  await sleep(1500);
+  return {
+    lifted: document.querySelectorAll(".shell-cup.is-lifted").length,
+    ball: document.querySelectorAll(".shell-ball.is-shown").length,
+    status: document.querySelector("#shellsStatus").textContent.trim(),
+    modal: Boolean(document.querySelector(".result-pop.show")),
+  };
+})()`);
+if (resultUi.lifted < 1) fail("выбранная и выигрышная чаши не поднялись");
+if (resultUi.ball !== 1) fail(`шарик показан ${resultUi.ball} раз вместо одного`);
+console.log(
+  `Напёрстки: поднято ${resultUi.lifted}, шарик ${resultUi.ball}, статус «${resultUi.status}», итог ${resultUi.modal}`,
+);
+await saveShot(path.resolve(path.dirname(SHOT), "offline-shells-result.png"));
 
 /* Возвращаемся на главную и снимаем экран. */
 await evaluate(`(async () => { location.hash = "#/home"; await new Promise((r) => setTimeout(r, 600)); })()`);
