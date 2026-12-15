@@ -96,7 +96,7 @@ export async function render(root) {
           </div>
           <div class="upg-chance" id="upgChanceBox"><span>Шанс успеха</span><b id="upgChance">—</b></div>
           <button class="upg-btn" id="upgBtn" type="button" disabled>Добавь ставку</button>
-          <p class="upg-note">Колесо статично, стрелка медленно вращается и плавно останавливается. Шанс = (стоимость предметов + сумма баланса) × 0.97 / цена цели, максимум 95%. Успех — подарок цели падает в инвентарь, неудача — ставка сгорает.</p>
+          <p class="upg-note">Колесо статично: стрелка быстро раскручивается и медленно останавливается. Шанс = (стоимость предметов + сумма баланса) × 0.97 / цена цели, максимум 95%. Успех — подарок цели падает в инвентарь, неудача — ставка сгорает.</p>
         </section>
 
         <section class="upg-panel upg-right">
@@ -339,9 +339,11 @@ export async function render(root) {
     paint();
   }
 
-  /* Медленное вращение стрелки: колесо остаётся статичным. */
-  const NEEDLE_CRUISE = 90; // градусов в секунду
-  const NEEDLE_STOP_MS = 4200;
+  /* Стрелка: быстрое раскручивание до крейсерской скорости и долгое
+     плавное торможение. Колесо при этом остаётся статичным. */
+  const NEEDLE_PEAK = 1080; // градусов в секунду на крейсерской скорости
+  const NEEDLE_RAMP_MS = 900; // раскручивание
+  const NEEDLE_STOP_MS = 4800; // торможение
 
   function setNeedle(deg) {
     needleAngle = deg;
@@ -355,8 +357,10 @@ export async function render(root) {
     const step = (now) => {
       const dt = Math.min(64, Math.max(0, now - last)) / 1000;
       last = now;
-      const ramp = Math.min(1, (now - started) / 650);
-      setNeedle(needleAngle + NEEDLE_CRUISE * (0.35 + 0.65 * ramp) * dt);
+      // Кубический разгон скорости: к середине раскрутки уже 87% пика.
+      const p = Math.min(1, (now - started) / NEEDLE_RAMP_MS);
+      const speed = NEEDLE_PEAK * (1 - (1 - p) ** 3);
+      setNeedle(needleAngle + speed * dt);
       spinRaf = requestAnimationFrame(step);
     };
     spinRaf = requestAnimationFrame(step);
@@ -377,17 +381,21 @@ export async function render(root) {
 
     const currentMod = ((needleAngle % 360) + 360) % 360;
     const delta = (theta - currentMod + 360) % 360;
-    const distance = 360 + delta;
     const duration = NEEDLE_STOP_MS;
+    // Кубическое затухание 1-(1-p)^a: начальная скорость равна крейсерской,
+    // поэтому в момент торможения стрелка не дёргается, а дальше долго
+    // замедляется и мягко замирает на секторе.
+    const targetDistance = (NEEDLE_PEAK * duration) / 1000 / 3;
+    const turns = Math.max(2, Math.round((targetDistance - delta) / 360));
+    const distance = turns * 360 + delta;
+    const curve = Math.max(1.6, Math.min(5, (NEEDLE_PEAK * duration) / 1000 / distance));
     const from = needleAngle;
     const t0 = performance.now();
-    // Кривая стартует с текущей скорости стрелки и мягко гасит её в нуль.
-    const slope = Math.max(0, Math.min(2.2, (NEEDLE_CRUISE * duration) / 1000 / distance));
 
     return new Promise((resolve) => {
       const frame = (now) => {
         const p = Math.min(1, (now - t0) / duration);
-        const eased = -2 * p ** 3 + 3 * p ** 2 + slope * (p ** 3 - 2 * p ** 2 + p);
+        const eased = 1 - (1 - p) ** curve;
         setNeedle(from + distance * eased);
         if (p < 1) {
           spinRaf = requestAnimationFrame(frame);

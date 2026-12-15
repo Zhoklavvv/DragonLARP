@@ -26,8 +26,8 @@ targets:
         INFOPLIST_FILE: DragonLARP/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: com.dragonlarp.app
         PRODUCT_NAME: DragonLARP
-        MARKETING_VERSION: "1.3"
-        CURRENT_PROJECT_VERSION: "4"
+        MARKETING_VERSION: "1.4"
+        CURRENT_PROJECT_VERSION: "5"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: "NO"
         CODE_SIGN_STYLE: Automatic
