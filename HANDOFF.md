@@ -75,15 +75,15 @@
   встроенную игру. `WebViewModel` кладёт снимок хранилища в страницу
   (`window.__dmNativeStorage`) и принимает `dmStorage` → `UserDefaults`.
 - `mobile/ios/project.yml` — `sources` включает `../../webapp` как папку
-  ресурсов; версия 1.3 / build 4.
+  ресурсов; версия 1.4 / build 5.
 - `.github/workflows/ios-ipa.yml` — сборка на macos-26 (Xcode 26.6, SDK
   iphoneos26.5), проверка `DragonLARP.app/webapp/index.html` и модулей,
   ad-hoc подпись (`codesign --sign -`) перед упаковкой, подстановка
-  `WEBAPP_URL` из переменной репозитория. Сборка прошла: run 49466706874,
-  `** BUILD SUCCEEDED **`.
+  `WEBAPP_URL` из переменной репозитория. Сборка прошла: run 49466706874
+  (1.3), затем 49481014392 (1.4, `** BUILD SUCCEEDED **`).
 - `mobile/ios/dist/DragonLARP-unsigned.ipa` — 1.04 МБ, 84 записи, arm64,
-  `com.dragonlarp.app` 1.3 (4), `LC_CODE_SIGNATURE` + `_CodeSignature`,
-  CodeDirectory `flags=0x2 (adhoc)`. Копия: `DragonLARP-1.3-adhoc.ipa`
+  `com.dragonlarp.app` 1.4 (5), `LC_CODE_SIGNATURE` + `_CodeSignature`,
+  CodeDirectory `flags=0x2 (adhoc)`. Копия: `DragonLARP-1.4-adhoc.ipa`
   рядом с папкой проекта.
 - AltStore 15.12.2026: у пользователя iPhone на iOS 27.3 beta; установка
   через AltStore падает. В это же время у AltStore массовый сбой подписи и
