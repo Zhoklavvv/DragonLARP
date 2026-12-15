@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_local"
+        android:showAsAction="never"
+        android:title="@string/menu_local" />
+    <item
+        android:id="@+id/action_online"
+        android:showAsAction="never"
+        android:title="@string/menu_online" />
+    <item
+        android:id="@+id/action_reload"
+        android:showAsAction="never"
+        android:title="@string/menu_reload" />
+    <item
+        android:id="@+id/action_server"
+        android:showAsAction="never"
+        android:title="@string/menu_server" />
+    <item
+        android:id="@+id/action_about"
+        android:showAsAction="never"
+        android:title="@string/menu_about" />
+</menu>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Перезаписывается build.ps1 из WEBAPP_URL в .env при каждой сборке. -->
+    <string name="default_url" translatable="false">https://dragonlarp.serv00.net</string>
+</resources>

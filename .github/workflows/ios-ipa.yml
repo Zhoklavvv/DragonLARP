@@ -1,0 +1,107 @@
+# Сборка неподписанного .ipa на macOS-раннере GitHub Actions.
+#
+# Зачем: .ipa нельзя собрать на Windows, а macOS-раннер GitHub Actions
+# доступен бесплатно для публичных репозиториев. Полученный файл подписывает
+# и ставит на iPhone AltStore/Sideloadly на Windows (нужен Apple ID).
+#
+# Как запустить:
+#   1. залить проект в публичный репозиторий GitHub;
+#   2. Actions -> "iOS IPA (unsigned)" -> Run workflow;
+#   3. скачать артефакт DragonLARP-unsigned-ipa (внутри DragonLARP-unsigned.ipa);
+#   4. AltStore: My Apps -> "+" -> выбрать .ipa (AltServer на Windows, iPhone
+#      подключён по Wi-Fi/USB, выполнен вход с Apple ID).
+#
+# Адрес сервера можно задать переменной репозитория: Settings -> Variables ->
+# Actions -> New variable: WEBAPP_URL=https://ваш-домен. Если не задана,
+# остаётся значение из mobile/ios/DragonLARP/Info.plist.
+#
+# Игра целиком лежит в приложении (webapp/ -> ресурсы бандла), стартует
+# с dragonlarp://app/index.html и работает без интернета. Онлайн-версия
+# открывается из меню «⋯» и требует WEBAPP_URL.
+#
+# Подпись бесплатным Apple ID живёт 7 дней, после чего приложение надо
+# переустановить. Это ограничение Apple, а не сборки.
+
+name: iOS IPA (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "mobile/ios/**"
+      - "webapp/**"
+      - ".github/workflows/ios-ipa.yml"
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Показать версию Xcode
+        run: xcodebuild -version
+
+      - name: Установить XcodeGen
+        run: brew install xcodegen
+
+      - name: Сгенерировать проект
+        working-directory: mobile/ios
+        run: xcodegen generate
+
+      - name: Собрать без подписи
+        working-directory: mobile/ios
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project DragonLARP.xcodeproj \
+            -scheme DragonLARP \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            build
+
+      - name: Проверить, что игра попала в бандл
+        working-directory: mobile/ios
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/DragonLARP.app"
+          test -d "$APP/webapp"
+          test -f "$APP/webapp/index.html"
+          test -f "$APP/webapp/js/app.js"
+          test -f "$APP/webapp/js/storage.js"
+          test -f "$APP/webapp/js/offline/engine.js"
+          test -f "$APP/webapp/js/offline/data.js"
+          du -sh "$APP/webapp"
+
+      - name: Упаковать IPA
+        working-directory: mobile/ios
+        env:
+          SERVER_URL: ${{ vars.WEBAPP_URL }}
+        run: |
+          set -euo pipefail
+          APP="build/Build/Products/Release-iphoneos/DragonLARP.app"
+          test -d "$APP"
+          if [ -n "${SERVER_URL:-}" ]; then
+            /usr/libexec/PlistBuddy -c "Set :DragonLARPDefaultURL $SERVER_URL" "$APP/Info.plist"
+          fi
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          rm -f DragonLARP-unsigned.ipa
+          zip -qry DragonLARP-unsigned.ipa Payload
+          ls -lh DragonLARP-unsigned.ipa
+          /usr/libexec/PlistBuddy -c "Print :DragonLARPDefaultURL" Payload/DragonLARP.app/Info.plist
+
+      - name: Выгрузить артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: DragonLARP-unsigned-ipa
+          path: mobile/ios/DragonLARP-unsigned.ipa
+          if-no-files-found: error

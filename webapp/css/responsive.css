@@ -1,0 +1,320 @@
+/* Адаптивность. */
+
+@media (max-width: 1240px) {
+  .topnav { gap: 0; margin-left: 0; }
+  .topnav a { padding: 8px 11px; font-size: 13px; }
+  .slots-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bets-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .clicker-hero { grid-template-columns: minmax(0, 1fr) 370px; gap: 22px; padding: 26px; }
+  .profile-columns { grid-template-columns: minmax(0, 1fr) 326px; }
+}
+
+@media (max-width: 1120px) {
+  .topnav { display: none; }
+  .profile-columns { grid-template-columns: 1fr; }
+  .profile-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .profile-side .profile-card:nth-child(3) { grid-column: 1 / -1; }
+  .promo-art { width: 250px; }
+  .promo-dragon { font-size: 96px; }
+  .promo-coin { font-size: 46px; }
+  .promo-hand { font-size: 54px; }
+}
+
+@media (max-width: 900px) {
+  :root { --sidebar: 0px; }
+  .sidebar { display: none; }
+  .shell { margin-left: 0; width: 100%; padding: 0 20px; }
+  .bottomnav { display: flex; }
+  .topbar { height: 70px; }
+  .footer { padding-bottom: 94px; }
+  .view { padding-bottom: 14px; }
+  .game-shell { max-width: 100%; }
+  .profile-columns { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 900px) {
+  .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .game-layout, .mines-layout, .crash-layout, .slot-layout { grid-template-columns: 1fr; }
+  .slot-layout { max-width: 540px; margin: 0 auto; }
+  .slot-cabinet { justify-self: center; }
+  .slot-side { position: static; }
+  .bet-panel { position: static; }
+  .plinko-board, .mines-stage, .crash-chart-card { order: -1; }
+  .mines-stage { min-height: 0; }
+  .mines-grid { max-width: 480px; }
+  .clicker-hero { grid-template-columns: 1fr; }
+  .clicker-arena { min-height: 430px; }
+  .hero-content { max-width: 62%; }
+  .hero-art { right: 1%; opacity: 0.9; }
+  .hero-art::before { width: 230px; height: 230px; }
+  .hero-art span { font-size: 72px; }
+  .hero-art span:nth-child(2) { font-size: 60px; }
+  .hero-art span:nth-child(3) { font-size: 52px; }
+  .catalog-footer { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .shell { padding: 0 14px; }
+  .topbar { height: 64px; gap: 10px; }
+  .brand-mark svg { width: 40px; height: 40px; }
+  .brand-word { font-size: 11px; }
+  .top-right { gap: 7px; }
+  .balance-pill { height: 40px; padding: 0 11px 0 6px; }
+  .balance-cur { width: 27px; height: 27px; font-size: 13px; }
+  .balance-val { font-size: 13.5px; }
+  .flag-btn { width: 38px; height: 38px; font-size: 18px; }
+  .sound-btn { width: 38px; height: 38px; }
+  .avatar-top { width: 38px !important; height: 38px !important; font-size: 12px !important; }
+
+  .hero-slide { min-height: 372px; padding: 28px 24px 38px; }
+  .hero-content h1 { font-size: 32px; }
+  .hero-content p { font-size: 13.5px; }
+  .hero-art { right: -26px; top: 44%; opacity: 0.3; }
+  .hero-art::before { width: 260px; height: 260px; }
+  .hero-art span { font-size: 88px; }
+  .hero-art span:nth-child(2) { font-size: 72px; }
+  .hero-art span:nth-child(3) { font-size: 64px; }
+  .hero-arrow { display: none; }
+
+  .section { margin-top: 26px; }
+  .section-head h2 { font-size: 19px; }
+  .section-head { align-items: flex-start; gap: 10px; }
+
+  .promo { padding: 24px 20px; flex-direction: column; align-items: flex-start; overflow: hidden; }
+  .promo-text { max-width: 100%; }
+  .promo-art { position: absolute; right: -26px; bottom: -26px; width: 220px; height: 160px; opacity: 0.26; }
+  .promo-dragon { font-size: 104px; right: 8px; }
+
+  .game-card { min-height: 202px; padding: 15px; }
+  .game-info { max-width: 78%; }
+  .game-info h3 { font-size: 15px; }
+  .game-art { width: 48%; right: 2px; top: 14px; height: 124px; }
+  .game-art::before { width: 98px; height: 98px; right: 8px; }
+  .game-emoji-1 { right: 20px; top: 22px; font-size: 52px; }
+  .game-emoji-2 { right: 4px; top: 28px; font-size: 30px; }
+  .game-card.theme-crash .game-emoji-1 { font-size: 58px; right: 18px; }
+
+  .slots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .slots-grid .slot-art { height: 150px; }
+  .slots-grid .slot-art span { font-size: 44px; }
+  .slots-grid .slot-art span:nth-child(1) { font-size: 48px; }
+  .slots-grid .slot-art span:nth-child(3) { font-size: 38px; }
+  .catalog-note { width: 100%; }
+
+  .page-head { margin: 2px 0 16px; }
+  .page-head h1 { font-size: 24px; }
+
+  .game-head { gap: 10px; margin-bottom: 14px; }
+  .game-cover-mini { width: 46px; height: 46px; border-radius: 14px; font-size: 25px; }
+  .game-title h1 { font-size: 18px; }
+  .game-title p { font-size: 11.5px; }
+  .game-balance { padding: 6px 11px; border-radius: 12px; }
+  .game-balance span { font-size: 9px; }
+  .game-balance b { font-size: 13.5px; }
+
+  .plinko-board { min-height: 440px; padding: 8px; border-radius: 20px; }
+  .history-strip { padding: 10px 12px; gap: 9px; margin-top: 12px; }
+
+  .slot-cabinet { border-radius: 24px; padding: 10px 10px 8px; }
+  .slot-winbar { font-size: 11px; }
+
+  .mines-stage { padding: 14px; border-radius: 20px; }
+  .mines-top { font-size: 12px; margin-bottom: 11px; }
+  .mines-grid { gap: 7px; }
+  .mine-cell { border-radius: 13px; }
+
+  .crash-top { gap: 10px; }
+  .crash-title h1 { font-size: 20px; }
+  .crash-history { margin-left: 0; width: 100%; order: 5; padding: 2px 0; }
+  .crash-chart-card { min-height: 430px; padding: 8px; border-radius: 20px; }
+  .crash-chart-badge { font-size: 36px; padding: 4px 12px; }
+  .crash-chart-status, .crash-countdown { top: 10px; height: 24px; font-size: 10px; padding: 0 8px; }
+  .crash-chart-status { left: 10px; }
+  .crash-countdown { right: 10px; }
+  .crash-chart-hint { font-size: 10px; bottom: 8px; white-space: normal; width: 90%; }
+  .crash-room { padding: 14px; }
+  .bets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+
+  .clicker-hero { padding: 22px; border-radius: 24px; gap: 20px; }
+  .clicker-arena { min-height: 420px; padding: 16px; }
+  .upgrade-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .clicker-note { padding: 14px; }
+
+  .profile-hero { padding: 20px; gap: 16px; }
+  .profile-id h2 { font-size: 19px; }
+  .profile-side { grid-template-columns: 1fr; }
+  .profile-side .profile-card:nth-child(3) { grid-column: auto; }
+  .profile-card { padding: 16px; }
+
+  .toasts { right: 12px; left: 12px; bottom: 86px; max-width: none; }
+  .toast { width: fit-content; margin-left: auto; }
+}
+
+@media (max-width: 560px) {
+  .shell { padding: 0 12px; }
+  .brand { gap: 8px; }
+  .brand-mark svg { width: 36px; height: 36px; }
+  /* Бренд остаётся рядом с лого и на телефоне — компактным двухстрочником. */
+  .brand-word {
+    display: flex;
+    font-size: 9.5px;
+    line-height: 1.02;
+    letter-spacing: 0.02em;
+  }
+  .top-avatar { display: none; }
+  .flag-btn { display: none; } /* валюта меняется по клику на баланс */
+  .sound-btn { width: 36px; height: 36px; }
+  .balance-pill { padding-right: 9px; }
+  .hero { border-radius: 22px; }
+  .hero-slide { min-height: 364px; padding: 24px 18px 34px; }
+  .hero-content h1 { font-size: 28px; }
+  .hero-content p { font-size: 13px; line-height: 1.5; max-width: 88%; }
+  .hero-meta { font-size: 11.5px; max-width: 85%; }
+  .hero-badge { font-size: 10px; padding: 5px 10px; }
+  .hero-cta { height: 44px; padding: 0 18px; font-size: 13px; margin-top: 16px; }
+  .hero-art { right: -40px; top: 38%; opacity: 0.24; }
+  .hero-dots { bottom: 12px; }
+
+  .section-head .btn-sm { height: 34px; padding: 0 11px; font-size: 12px; }
+  .meta { font-size: 11.5px; }
+
+  .game-grid { gap: 10px; }
+  .game-card { min-height: 190px; padding: 13px; border-radius: 18px; }
+  .badge-original { top: 10px; left: 10px; font-size: 9px; padding: 4px 7px; }
+  .game-info h3 { font-size: 13.5px; }
+  .game-info p { font-size: 10.5px; }
+  .game-info .btn { height: 32px; padding: 0 10px; font-size: 11.5px; margin-top: 9px; }
+  .game-art { width: 46%; right: 0; top: 18px; height: 106px; }
+  .game-art::before { width: 80px; height: 80px; right: 6px; }
+  .game-emoji-1 { right: 16px; top: 22px; font-size: 42px; }
+  .game-emoji-2 { right: 2px; top: 26px; font-size: 24px; }
+  .game-card.theme-crash .game-emoji-1 { font-size: 48px; right: 12px; }
+
+  .slots-grid { gap: 10px; }
+  .slots-grid .slot-art { height: 132px; }
+  .slots-grid .slot-art span { font-size: 36px; }
+  .slots-grid .slot-art span:nth-child(1) { font-size: 42px; }
+  .slots-grid .slot-art span:nth-child(3) { font-size: 32px; }
+  .slots-grid .rtp-badge { top: 8px; right: 8px; font-size: 9px; padding: 4px 7px; }
+  .slot-info { padding: 10px 12px 13px; }
+  .slot-info h3 { font-size: 13px; }
+  .slot-info p { font-size: 11px; }
+
+  .game-head { flex-wrap: wrap; }
+  .game-title { flex: 1 1 120px; }
+  .game-balance { margin-left: 56px; }
+  .game-head > .game-balance { padding: 5px 10px; }
+
+  .bet-panel { padding: 15px; border-radius: 18px; }
+  .plinko-board { min-height: 0; padding: 4px; }
+  .plinko-board canvas { min-height: 380px; }
+  .plinko-last { top: 8px; font-size: 11px; }
+  .plinko-stats, .mines-stats { margin-top: 12px; }
+
+  .slot-cabinet { border-radius: 22px; padding: 8px 8px 7px; }
+  .slot-marquee { height: 26px; margin-bottom: 5px; padding: 0 4px; }
+  .slot-marquee-brand { font-size: 9.5px; }
+  .slot-marquee-tag { font-size: 8.5px; padding: 3px 7px; }
+  .slot-winbar { font-size: 10.5px; padding: 5px 9px; gap: 4px; min-height: 32px; margin-bottom: 6px; }
+  .slot-winbar b { font-size: 12px; }
+  .slot-winbar small { font-size: 10px; }
+  .slot-window { padding: 6px; border-radius: 16px; }
+  .slot-grid { --cell-gap: 4px; }
+  .reel, .slot-cell { border-radius: 8px; }
+  .slot-deck { margin-top: 6px; gap: 4px; }
+  .slot-deck span { font-size: 9px; padding: 3px 7px; }
+  .slot-side { padding: 14px; border-radius: 18px; }
+  .spin-btn { height: 54px; border-width: 3px; font-size: 13px; }
+  .slots-grid .slot-card { border-radius: 17px; }
+
+  .mines-stage { padding: 11px; }
+  .mines-top { align-items: flex-start; gap: 8px; }
+  .mines-grid { gap: 5px; padding: 2px; }
+  .mine-cell { border-radius: 11px; font-size: clamp(20px, 7vw, 32px); }
+  .mines-legend { gap: 6px 12px; font-size: 10.5px; margin-top: 12px; padding-top: 10px; }
+
+  .crash-top .icon-btn, .crash-top .game-cover-mini { width: 42px; height: 42px; }
+  .crash-title h1 { font-size: 18px; }
+  .crash-title .crumb { font-size: 10px; }
+  .crash-chart-card { min-height: 390px; padding: 4px; }
+  .crash-chart-badge { font-size: 30px; top: 46%; }
+  .crash-chart-hint { display: none; }
+
+  .bets-grid { grid-template-columns: 1fr; }
+  .player-row { padding: 8px 9px; }
+
+  .clicker-hero { padding: 18px 15px; }
+  .clicker-copy h1 { font-size: 30px; }
+  .clicker-copy > p { font-size: 13px; }
+  .clicker-stats { gap: 8px; margin-top: 18px; }
+  .clicker-stat { padding: 10px 11px; }
+  .clicker-stat b { font-size: 14px; }
+  .clicker-arena { min-height: 400px; border-radius: 20px; }
+  .clicker-orb { width: 200px; height: 200px; }
+  .dragon-tap { width: 150px; height: 150px; }
+  .dragon-emoji { font-size: 70px; }
+  .upgrade-grid { grid-template-columns: 1fr; }
+  .upgrade-desc { min-height: 0; }
+  .upgrade-index { bottom: 64px; }
+
+  .profile-hero { flex-direction: column; align-items: flex-start; padding: 18px; border-radius: 22px; }
+  .avatar-profile { width: 58px; height: 58px; font-size: 19px; }
+  .profile-id h2 { font-size: 18px; }
+  .profile-badge { font-size: 9.5px; }
+  .profile-balance { align-items: flex-start; text-align: left; }
+  .profile-balance b { font-size: 28px; }
+  .profile-art { right: 10px; bottom: -24px; font-size: 110px; opacity: 0.12; }
+  .stats-grid { gap: 8px; }
+  .stat-tile { padding: 11px; }
+  .stat-tile b { font-size: 14px; }
+  .history-row { gap: 9px; }
+  .history-ic { width: 34px; height: 34px; border-radius: 10px; }
+  .history-text b { font-size: 12.5px; }
+  .history-amount b { font-size: 12px; }
+  .currency-option { padding: 10px 11px; gap: 9px; }
+  .cur-preview { font-size: 12.5px; }
+
+  .footer { font-size: 11px; padding-left: 6px; padding-right: 6px; }
+  .toast { font-size: 12.5px; padding: 9px 12px 9px 9px; }
+  .modal-body { padding: 20px 18px 22px; }
+  .modal h2 { font-size: 17px; }
+}
+
+@media (max-width: 760px) {
+  .result-root { top: 74px; }
+  .result-card { min-width: 190px; padding: 12px 20px 11px; border-radius: 19px; }
+  .result-amount { font-size: 27px; }
+  .result-lose .result-amount { font-size: 21px; }
+  .result-kicker { font-size: 10px; }
+  .result-sub { font-size: 11px; }
+}
+
+@media (min-width: 901px) and (max-height: 790px) {
+  .slot-cabinet { max-width: 410px; }
+}
+
+@media (min-width: 901px) and (max-height: 900px) {
+  .sidebar { gap: 10px; padding: 12px 0 14px; }
+  .side-logo { width: 42px; height: 42px; }
+  .side-logo svg { width: 36px; height: 36px; }
+  .side-nav { gap: 4px; margin-top: 0; }
+  .side-link { width: 42px; height: 42px; border-radius: 13px; }
+  .side-tip { left: 52px; }
+  .side-bottom { gap: 4px; }
+}
+
+@media (max-width: 390px) {
+  .hero-content h1 { font-size: 25px; }
+  .hero-slide { min-height: 350px; }
+  .slots-grid { grid-template-columns: 1fr; }
+  .slots-grid .slot-art { height: 160px; }
+  .slots-grid .slot-art span { font-size: 46px; }
+  .slots-grid .slot-art span:nth-child(1) { font-size: 52px; }
+  .slots-grid .slot-art span:nth-child(3) { font-size: 42px; }
+  .game-grid { grid-template-columns: 1fr; }
+  .game-card { min-height: 176px; }
+  .game-art { width: 40%; }
+  .clicker-stats { grid-template-columns: 1fr 1fr; }
+  .bottom-link { font-size: 9.5px; }
+  .balance-val { font-size: 12.5px; }
+}

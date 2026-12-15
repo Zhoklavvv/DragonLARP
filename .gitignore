@@ -1,0 +1,18 @@
+.env
+data/
+logs/
+backups/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+
+# Сборка мобильных приложений: артефакты и ключ подписи.
+mobile/android/build/
+mobile/android/dist/
+mobile/android/keystore/
+mobile/ios/build/
+*.apk
+*.jks
+*.keystore
+*.ipa

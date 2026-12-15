@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Dragon LARP</string>
+    <string name="menu_local">Встроенная игра</string>
+    <string name="menu_online">Онлайн-версия</string>
+    <string name="menu_reload">Обновить</string>
+    <string name="menu_server">Адрес сервера</string>
+    <string name="menu_about">О приложении</string>
+</resources>

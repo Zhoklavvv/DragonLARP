@@ -1,0 +1,531 @@
+/* Главная: hero-карусель, слоты, промо, Dragon Games, каталог. */
+
+.hero {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #14141b;
+  box-shadow: 0 22px 48px rgba(12, 12, 20, 0.18);
+  isolation: isolate;
+}
+.hero-slide {
+  position: relative;
+  display: none;
+  align-items: center;
+  min-height: 372px;
+  padding: 40px 46px;
+  color: #fff;
+  overflow: hidden;
+}
+.hero-slide.active { display: flex; animation: heroIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.hero-slide::before,
+.hero-slide::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+.hero-slide::before {
+  width: 460px;
+  height: 460px;
+  right: -100px;
+  top: -160px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 68%);
+}
+.hero-slide::after {
+  width: 320px;
+  height: 320px;
+  right: 240px;
+  bottom: -190px;
+  background: radial-gradient(circle, rgba(255, 176, 0, 0.22), transparent 70%);
+}
+
+.hero-santa { background: linear-gradient(118deg, #07162f 0%, #103063 52%, #3a1d63 100%); }
+.hero-sugar { background: linear-gradient(118deg, #3a0b2b 0%, #7d1652 52%, #c4440d 100%); }
+.hero-clicker { background: linear-gradient(118deg, #0c1f15 0%, #163a27 54%, #543808 100%); }
+
+.hero-content { position: relative; z-index: 2; max-width: 580px; }
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hero-content h1 {
+  margin-top: 14px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.5vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.hero-content p {
+  margin-top: 14px;
+  max-width: 460px;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.hero-meta {
+  margin-top: 12px;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.hero-cta { margin-top: 20px; height: 48px; padding: 0 22px; }
+
+.hero-art {
+  position: absolute;
+  z-index: 1;
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.hero-art::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  height: 300px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.2), transparent 66%);
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+}
+.hero-art span {
+  position: relative;
+  display: block;
+  font-size: clamp(64px, 8vw, 108px);
+  line-height: 1;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.3));
+  animation: heroFloat 4.5s ease-in-out infinite;
+}
+.hero-art span:nth-child(1) { transform: rotate(-12deg) translateY(8px); }
+.hero-art span:nth-child(2) { transform: rotate(6deg) translateY(-16px); font-size: clamp(54px, 6.5vw, 88px); animation-delay: -1.4s; }
+.hero-art span:nth-child(3) { transform: rotate(14deg) translateY(18px); font-size: clamp(50px, 5.5vw, 76px); animation-delay: -2.6s; }
+
+.hero-arrow {
+  position: absolute;
+  z-index: 4;
+  bottom: 14px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(12, 12, 18, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  backdrop-filter: blur(6px);
+  transition: background 0.15s, transform 0.15s;
+}
+.hero-arrow:hover { background: rgba(12, 12, 18, 0.62); transform: scale(1.06); }
+.hero-prev { right: 62px; }
+.hero-next { right: 18px; }
+.hero-next .ic { transform: rotate(180deg); }
+
+.hero-dots {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hero-dots button {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.4);
+  transition: width 0.25s, background 0.25s;
+}
+.hero-dots button.active { width: 24px; background: var(--accent); }
+
+@keyframes heroIn {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes heroFloat {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+
+/* ------------------------------------------------------------------ слоты */
+
+.hscroll {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding: 4px 4px 14px;
+  margin: -4px -4px 0;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.hscroll > * { scroll-snap-align: start; }
+
+.slot-card {
+  position: relative;
+  flex: 0 0 252px;
+  width: 252px;
+  border-radius: 21px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow);
+  transition: transform 0.22s, box-shadow 0.22s;
+  isolation: isolate;
+}
+.slot-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+
+.rtp-badge {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  right: 12px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(14, 14, 20, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(6px);
+}
+
+.slot-art {
+  position: relative;
+  height: 168px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ffd166, #ff7b54);
+}
+.slot-art::before {
+  content: "";
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.45), transparent 66%);
+  top: -60px;
+  left: -40px;
+}
+.slot-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 80% 100%, rgba(0, 0, 0, 0.26), transparent 55%);
+}
+.slot-art span {
+  position: relative;
+  z-index: 2;
+  display: block;
+  font-size: 54px;
+  line-height: 1;
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.26));
+  transition: transform 0.3s;
+}
+.slot-art span:nth-child(1) { transform: rotate(-12deg) translateY(8px); font-size: 62px; }
+.slot-art span:nth-child(2) { transform: translateY(-12px) scale(1.1); z-index: 3; }
+.slot-art span:nth-child(3) { transform: rotate(12deg) translateY(12px); font-size: 48px; }
+.slot-card:hover .slot-art span:nth-child(1) { transform: rotate(-18deg) translateY(2px) scale(1.06); }
+.slot-card:hover .slot-art span:nth-child(2) { transform: translateY(-18px) scale(1.16); }
+.slot-card:hover .slot-art span:nth-child(3) { transform: rotate(18deg) translateY(6px) scale(1.06); }
+
+.slot-info { padding: 13px 15px 16px; }
+.slot-info h3 {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.slot-info p { margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 600; }
+
+/* Темы автоматов — общие для карточек и игровых экранов */
+.theme-candy .slot-art,
+.slot-cabinet.theme-candy,
+.game-cover-mini.theme-candy { background: linear-gradient(135deg, #ff8fc7 0%, #ff5b9d 46%, #ffb347 100%); }
+.theme-greek .slot-art,
+.slot-cabinet.theme-greek,
+.game-cover-mini.theme-greek { background: linear-gradient(135deg, #2b3f9e 0%, #5b3fd1 52%, #f2b632 100%); }
+.theme-fruit .slot-art,
+.slot-cabinet.theme-fruit,
+.game-cover-mini.theme-fruit { background: linear-gradient(135deg, #31c48d 0%, #0e9f8a 48%, #f6c445 100%); }
+.theme-santa .slot-art,
+.slot-cabinet.theme-santa,
+.game-cover-mini.theme-santa { background: linear-gradient(135deg, #15408a 0%, #2f6bd1 50%, #7d3fc4 100%); }
+.theme-egypt .slot-art,
+.slot-cabinet.theme-egypt,
+.game-cover-mini.theme-egypt { background: linear-gradient(135deg, #b45a16 0%, #e0a02c 50%, #5d7a3a 100%); }
+.theme-clover .slot-art,
+.slot-cabinet.theme-clover,
+.game-cover-mini.theme-clover { background: linear-gradient(135deg, #1d9a5b 0%, #5cc94f 52%, #f4c430 100%); }
+.theme-plinko .slot-art,
+.game-cover-mini.theme-plinko { background: linear-gradient(135deg, #ffe29a, #ffb000 65%, #ff8a00); }
+.theme-crash .slot-art,
+.game-cover-mini.theme-crash { background: linear-gradient(135deg, #ffd0d0, #ff7a59 60%, #e03131); }
+.theme-mines .slot-art,
+.game-cover-mini.theme-mines { background: linear-gradient(135deg, #cfeeff, #5bb8ff 55%, #2c6fe0); }
+.theme-clicker .slot-art,
+.game-cover-mini.theme-clicker { background: linear-gradient(135deg, #dcffd0, #77d96b 55%, #1f9d55); }
+.theme-slots .slot-art,
+.game-cover-mini.theme-slots { background: linear-gradient(135deg, #ffd9ee, #ff86c2 55%, #a05cff); }
+.theme-stairs .slot-art,
+.game-cover-mini.theme-stairs { background: linear-gradient(135deg, #1a2a5e 0%, #3453c4 55%, #ffb000 100%); }
+.theme-roulette .slot-art,
+.game-cover-mini.theme-roulette { background: linear-gradient(135deg, #3a0d1a 0%, #d81e3f 55%, #12a150 100%); }
+.theme-coinflip .slot-art,
+.game-cover-mini.theme-coinflip { background: linear-gradient(135deg, #5a3a05 0%, #ffb000 55%, #ffe08a 100%); }
+.theme-cases .slot-art,
+.game-cover-mini.theme-cases { background: linear-gradient(135deg, #0e3b35 0%, #1c8f6a 55%, #ffc233 100%); }
+.theme-upgrade .slot-art,
+.game-cover-mini.theme-upgrade { background: linear-gradient(135deg, #0d0d0d 0%, #2c2c33 55%, #ffb000 100%); }
+
+/* ------------------------------------------------------------------ промо-баннер */
+
+.promo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 32px;
+  padding: 30px 34px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 82% 20%, rgba(255, 176, 0, 0.25), transparent 42%),
+    linear-gradient(118deg, #17171d 0%, #1f1f29 58%, #2c2109 100%);
+  color: #fff;
+  overflow: hidden;
+  box-shadow: 0 18px 40px rgba(12, 12, 20, 0.16);
+}
+.promo::after {
+  content: "";
+  position: absolute;
+  right: -70px;
+  bottom: -120px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+}
+.promo-text { position: relative; z-index: 2; max-width: 560px; }
+.promo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(255, 176, 0, 0.15);
+  color: #ffc44d;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.promo-text h2 {
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.4vw, 29px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.promo-text p { margin-top: 10px; color: rgba(255, 255, 255, 0.72); font-size: 14px; line-height: 1.55; max-width: 470px; }
+.promo-text p b { color: #ffc44d; }
+.promo-text .btn { margin-top: 18px; }
+
+.promo-art {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 300px;
+  height: 170px;
+}
+.promo-art span {
+  position: absolute;
+  display: block;
+  line-height: 1;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.35));
+  animation: heroFloat 5s ease-in-out infinite;
+}
+.promo-dragon { right: 22px; top: 10px; font-size: 112px; }
+.promo-coin { left: 22px; top: 12px; font-size: 54px; animation-delay: -1.2s; }
+.promo-hand { left: 76px; bottom: 4px; font-size: 64px; animation-delay: -2.4s; transform: rotate(-18deg); }
+
+/* ------------------------------------------------------------------ Dragon Games */
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.game-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 214px;
+  padding: 18px;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow);
+  transition: transform 0.22s, box-shadow 0.22s;
+  isolation: isolate;
+}
+.game-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+.game-card.theme-plinko { background: linear-gradient(140deg, #fff8e6 0%, #ffe9b5 55%, #ffd06b 100%); }
+.game-card.theme-crash { background: linear-gradient(140deg, #fff4f2 0%, #ffdcd6 55%, #ffb3a6 100%); }
+.game-card.theme-mines { background: linear-gradient(140deg, #f1f9ff 0%, #d9efff 55%, #a6d8ff 100%); }
+.game-card.theme-clicker { background: linear-gradient(140deg, #f4fff0 0%, #ddf7d5 55%, #aee9a0 100%); }
+.game-card.theme-slots { background: linear-gradient(140deg, #fff2fa 0%, #ffdcef 55%, #ffb5de 100%); }
+.game-card.theme-santa { background: linear-gradient(140deg, #f2f7ff 0%, #dbe9ff 55%, #b4cfff 100%); }
+.game-card.theme-stairs { background: linear-gradient(140deg, #eef2ff 0%, #d7e1ff 55%, #aebfff 100%); }
+.game-card.theme-roulette { background: linear-gradient(140deg, #fff0f2 0%, #ffd7dd 55%, #ffaab5 100%); }
+.game-card.theme-coinflip { background: linear-gradient(140deg, #fff9e8 0%, #ffedb8 55%, #ffd166 100%); }
+.game-card.theme-cases { background: linear-gradient(140deg, #effbf6 0%, #cdf2e2 55%, #8fdcbd 100%); }
+.game-card.theme-upgrade { background: linear-gradient(140deg, #f3f1ec 0%, #e8dfcb 55%, #ffd88a 100%); }
+
+.badge-original {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  color: #4a4a55;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+.game-art {
+  position: absolute;
+  z-index: 1;
+  right: 8px;
+  top: 12px;
+  width: 46%;
+  height: 138px;
+  pointer-events: none;
+}
+.game-art::before {
+  content: "";
+  position: absolute;
+  right: 12px;
+  top: 8px;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+}
+.game-emoji {
+  position: absolute;
+  display: block;
+  line-height: 1;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.16));
+  transition: transform 0.25s;
+}
+.game-emoji-1 { right: 30px; top: 24px; font-size: 62px; transform: rotate(6deg); }
+.game-emoji-2 { right: 8px; top: 32px; font-size: 36px; transform: rotate(18deg); }
+.game-card.theme-crash .game-emoji-1 { right: 26px; top: 20px; font-size: 74px; transform: rotate(-28deg); }
+.game-card:hover .game-emoji-1 { transform: rotate(0deg) scale(1.08); }
+.game-card.theme-crash:hover .game-emoji-1 { transform: rotate(-20deg) scale(1.08) translate(4px, -4px); }
+
+.game-info { position: relative; z-index: 2; max-width: 72%; }
+.game-info h3 { font-family: var(--font-display); font-size: 16px; letter-spacing: -0.02em; line-height: 1.2; }
+.game-info p { margin-top: 4px; color: #5e5e69; font-size: 12px; font-weight: 600; }
+.game-info .btn { margin-top: 11px; pointer-events: none; height: 36px; padding: 0 13px; font-size: 12.5px; border-radius: 11px; }
+
+/* ------------------------------------------------------------------ каталог слотов */
+
+.catalog-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  width: min(360px, 100%);
+  padding: 0 14px;
+  border-radius: 15px;
+  background: #fff;
+  border: 1px solid rgba(20, 20, 25, 0.05);
+  box-shadow: var(--shadow);
+  color: #9a9aa5;
+}
+.search-box input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-weight: 600; color: var(--ink); }
+.search-box input::placeholder { color: #a4a4ae; }
+.search-box:focus-within { border-color: rgba(255, 176, 0, 0.7); }
+.catalog-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #6f6f7b;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.slots-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.slot-grid-item { min-width: 0; }
+.slots-grid .slot-card { width: 100%; flex: none; }
+.slots-grid .slot-art { height: 178px; }
+
+.catalog-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.catalog-fact {
+  display: flex;
+  gap: 13px;
+  padding: 18px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+}
+.catalog-fact-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #fff;
+  font-size: 21px;
+  flex: none;
+  box-shadow: 0 5px 12px rgba(18, 18, 24, 0.06);
+}
+.catalog-fact b { font-size: 13.5px; }
+.catalog-fact p { margin-top: 3px; color: #70707c; font-size: 12.5px; line-height: 1.5; }
+.catalog-fact code { padding: 1px 5px; border-radius: 5px; background: #ececf0; font-size: 11.5px; }

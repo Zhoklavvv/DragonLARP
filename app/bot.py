@@ -1,0 +1,233 @@
+"""Telegram-бот: /start, меню и кнопка запуска мини-приложения."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+
+from aiogram import Bot, Dispatcher, F
+from aiogram.client.default import DefaultBotProperties
+from aiogram.filters import Command, CommandStart
+from aiogram.types import (
+    BotCommand,
+    CallbackQuery,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    MenuButtonWebApp,
+    Message,
+    WebAppInfo,
+)
+
+from . import config, device_login, economy
+
+log = logging.getLogger("bot")
+
+_bot: Bot | None = None
+_dp: Dispatcher | None = None
+_task: asyncio.Task | None = None
+
+
+def _webapp_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="🐉 Открыть Dragon LARP",
+                    web_app=WebAppInfo(url=config.WEBAPP_URL),
+                )
+            ]
+        ]
+    )
+
+
+async def _cmd_start(message: Message) -> None:
+    parts = (message.text or "").split(maxsplit=1)
+    payload = parts[1].strip() if len(parts) > 1 else ""
+    if payload.startswith("login_"):
+        await _login_prompt(message, payload[len("login_"):])
+        return
+
+    name = message.from_user.first_name if message.from_user else "бро"
+    text = (
+        f"🐉 <b>Dragon LARP</b> — демо-казино с виртуальной валютой.\n\n"
+        f"Привет, {name}! Внутри: кликер с улучшениями, слоты 7×7, "
+        f"Plinko, Crash, Miner, Stairs, рулетка, монетка, NFT-кейсы "
+        f"с подарками Telegram и NFT-апгрейд. "
+        f"Стартовый баланс уже на счету.\n\n"
+        f"<i>Только виртуальные деньги. Никаких реальных ставок и выплат.</i>"
+    )
+    await message.answer(text, reply_markup=_webapp_keyboard())
+
+
+async def _cmd_play(message: Message) -> None:
+    await message.answer("Открывай мини-приложение 👇", reply_markup=_webapp_keyboard())
+
+
+def _confirm_keyboard(code: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="✅ Подтвердить вход", callback_data=f"dl:{code}")]
+        ]
+    )
+
+
+async def _login_prompt(message: Message, raw_code: str) -> None:
+    """Экран подтверждения входа из автономного приложения (Android/iOS/PWA)."""
+    code = device_login.normalize(raw_code)
+    if len(code) != device_login.CODE_LEN:
+        await message.answer(
+            "Ссылка входа не распознана. Вернись в приложение и нажми «Новый код»."
+        )
+        return
+    await message.answer(
+        "🔐 <b>Вход в Dragon LARP</b>\n\n"
+        f"Код: <code>{code}</code>\n\n"
+        "Подтверди вход — приложение откроется под твоим Telegram-аккаунтом. "
+        "Код действует 10 минут и работает один раз.\n\n"
+        "<i>Если ты не запускал игру на другом устройстве — просто закрой сообщение.</i>",
+        reply_markup=_confirm_keyboard(code),
+    )
+
+
+async def _cmd_login(message: Message) -> None:
+    parts = (message.text or "").split(maxsplit=1)
+    if len(parts) < 2:
+        await message.answer(
+            "Пришли код из приложения: <code>/login ABCDEFGH</code>\n"
+            "Код показан на экране входа."
+        )
+        return
+    await _login_prompt(message, parts[1])
+
+
+async def _on_login_confirm(callback: CallbackQuery) -> None:
+    code = (callback.data or "")[3:]
+    user = callback.from_user
+    tg_user = {
+        "id": user.id,
+        "first_name": user.first_name,
+        "username": user.username,
+    }
+    result = await device_login.approve(code, tg_user)
+    if result == "ok":
+        await callback.answer("Готово! Возвращайся в приложение.")
+        if callback.message is not None:
+            with contextlib.suppress(Exception):
+                await callback.message.edit_text(
+                    "✅ <b>Вход подтверждён.</b>\n\n"
+                    "Вернись в приложение — оно откроется само. "
+                    "Это сообщение можно удалить.",
+                    reply_markup=None,
+                )
+        return
+    text = {
+        "unknown": "Код не найден. Нажми «Новый код» в приложении.",
+        "expired": "Код истёк — он живёт 10 минут. Нажми «Новый код» в приложении.",
+        "used": "Этот код уже использован. Запроси новый в приложении.",
+    }.get(result, "Не удалось подтвердить вход. Запроси новый код.")
+    await callback.answer(text, show_alert=True)
+
+
+async def _cmd_balance(message: Message) -> None:
+    if message.from_user is None:
+        return
+    try:
+        row = await economy.touch_user(int(message.from_user.id))
+    except KeyError:
+        await message.answer("Открой мини-приложение через /start — баланс появится автоматически.")
+        return
+    bal = int(row["balance_cents"])
+    if row["currency"] == "RUB":
+        amount = f"{bal / 100 * config.USD_RUB_RATE:,.0f} ₽".replace(",", " ")
+    else:
+        amount = f"${bal / 100:,.2f}"
+    await message.answer(f"💰 Баланс: <b>{amount}</b>\nКурс: 1 $ = {config.USD_RUB_RATE:g} ₽")
+
+
+async def _cmd_help(message: Message) -> None:
+    await message.answer(
+        "Команды:\n"
+        "/start — открыть казино\n"
+        "/play — кнопка запуска\n"
+        "/balance — баланс\n"
+        "/login КОД — подтвердить вход в приложении\n\n"
+        "Виртуальная валюта, демо-режим."
+    )
+
+
+async def _any_text(message: Message) -> None:
+    await message.answer("Нажми /start, чтобы открыть мини-приложение.", reply_markup=_webapp_keyboard())
+
+
+async def start_bot() -> None:
+    global _bot, _dp, _task
+    if not config.BOT_TOKEN:
+        log.warning("BOT_TOKEN не задан — Telegram-бот не запущен (доступен dev-режим в браузере)")
+        return
+    _bot = Bot(config.BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
+    _dp = Dispatcher()
+    _dp.message.register(_cmd_start, CommandStart())
+    _dp.message.register(_cmd_play, Command("play"))
+    _dp.message.register(_cmd_balance, Command("balance"))
+    _dp.message.register(_cmd_login, Command("login"))
+    _dp.message.register(_cmd_help, Command("help"))
+    _dp.callback_query.register(_on_login_confirm, F.data.startswith("dl:"))
+    _dp.message.register(_any_text, F.text)
+
+    try:
+        await _bot.set_my_commands(
+            [
+                BotCommand(command="start", description="Открыть казино"),
+                BotCommand(command="play", description="Кнопка запуска"),
+                BotCommand(command="balance", description="Баланс"),
+                BotCommand(command="help", description="Помощь"),
+            ]
+        )
+        if config.WEBAPP_URL.startswith("https://"):
+            await _bot.set_chat_menu_button(
+                menu_button=MenuButtonWebApp(
+                    text="Играть", web_app=WebAppInfo(url=config.WEBAPP_URL)
+                )
+            )
+        else:
+            log.warning("WEBAPP_URL не HTTPS — кнопка меню Telegram не установлена")
+    except Exception:  # noqa: BLE001
+        log.exception("Не удалось настроить меню бота")
+
+    _task = asyncio.create_task(_poll(), name="tg-bot")
+    log.info("Telegram-бот запущен")
+
+
+async def _poll() -> None:
+    assert _dp is not None and _bot is not None
+    delay = 3.0
+    while True:
+        try:
+            await _dp.start_polling(_bot, handle_signals=False)
+            return
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            # Сеть или api.telegram.org могут быть временно недоступны при старте:
+            # не теряем бота, а переподключаемся с нарастающей паузой.
+            log.exception("Polling упал, переподключаюсь через %.0f с", delay)
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 60.0)
+
+
+async def stop_bot() -> None:
+    global _bot, _dp, _task
+    if _dp is not None:
+        with contextlib.suppress(Exception):
+            await _dp.stop_polling()
+    if _task is not None:
+        _task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await _task
+        _task = None
+    if _bot is not None:
+        with contextlib.suppress(Exception):
+            await _bot.session.close()
+    _bot = None
+    _dp = None

@@ -1,0 +1,14 @@
+# HTTPS и reverse proxy для Dragon LARP.
+# Домен берётся из переменной DOMAIN (docker compose подставляет её из .env).
+# Caddy сам выпускает и обновляет сертификат Let's Encrypt.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8000
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}

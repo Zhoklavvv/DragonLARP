@@ -1,0 +1,422 @@
+/* Браузерный тест автономного режима.
+ *
+ * Поднимает статический сервер над webapp/ (он же отвечает 404 на /api/*,
+ * как это делает ассет-хендлер APK), открывает headless Edge и прогоняет
+ * интерфейс: загрузка без сервера, все экраны, ставки во всех играх,
+ * Crash с локальным сокетом и скриншот главной.
+ *
+ *   node tools/offline_browser_test.mjs
+ *
+ * DM_WEBAPP_ROOT — другой каталог игры (например, assets/www, распакованные
+ * из APK); DM_SHOT — куда сохранить скриншот.
+ */
+
+import http from "node:http";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(process.env.DM_WEBAPP_ROOT || path.join(HERE, "..", "webapp"));
+const SHOT = path.resolve(
+  process.env.DM_SHOT || path.join(HERE, "..", "mobile", "android", "dist", "offline-home.png"),
+);
+const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
+const PORT = 9333;
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".svg": "image/svg+xml",
+};
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  let rel = decodeURIComponent(url.pathname);
+  if (rel === "/") rel = "/index.html";
+  const file = path.join(ROOT, rel);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+    res.end("not found");
+    return;
+  }
+  res.writeHead(200, {
+    "content-type": MIME[path.extname(file)] || "application/octet-stream",
+    "cache-control": "no-store",
+  });
+  fs.createReadStream(file).pipe(res);
+});
+
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const port = server.address().port;
+console.log(`Статический сервер: http://127.0.0.1:${port}`);
+
+const profile = path.join(os.tmpdir(), `dragonlarp-edge-${Date.now()}`);
+const edge = spawn(
+  EDGE,
+  [
+    "--headless=new",
+    "--disable-gpu",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    `--user-data-dir=${profile}`,
+    `--remote-debugging-port=${PORT}`,
+    "about:blank",
+  ],
+  { stdio: "ignore" },
+);
+
+async function waitForDevtools() {
+  for (let i = 0; i < 100; i += 1) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${PORT}/json/version`);
+      if (res.ok) return;
+    } catch {
+      /* Edge ещё стартует */
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+  throw new Error("Edge не открыл devtools-порт");
+}
+
+await waitForDevtools();
+
+const target = await (
+  await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })
+).json();
+
+function connect(wsUrl) {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(wsUrl);
+    const pending = new Map();
+    const listeners = new Set();
+    let seq = 0;
+    ws.onopen = () => {
+      resolve({
+        send(method, params = {}) {
+          const id = ++seq;
+          ws.send(JSON.stringify({ id, method, params }));
+          return new Promise((res, rej) => pending.set(id, { res, rej }));
+        },
+        on(fn) {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+        close() {
+          ws.close();
+        },
+      });
+    };
+    ws.onerror = () => reject(new Error("CDP: не удалось подключиться"));
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.id && pending.has(msg.id)) {
+        const { res, rej } = pending.get(msg.id);
+        pending.delete(msg.id);
+        if (msg.error) rej(new Error(msg.error.message));
+        else res(msg.result);
+        return;
+      }
+      for (const fn of listeners) fn(msg);
+    };
+  });
+}
+
+const cdp = await connect(target.webSocketDebuggerUrl);
+const pageErrors = [];
+
+cdp.on((msg) => {
+  if (msg.method === "Runtime.exceptionThrown") {
+    pageErrors.push(
+      msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text,
+    );
+  }
+  if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error") {
+    /* 404 на /api/config — это и есть проверка «сервера нет»: не считаем ошибкой. */
+    if (!String(msg.params.entry.url || "").includes("/api/config")) {
+      pageErrors.push(msg.params.entry.text);
+    }
+  }
+});
+
+await cdp.send("Runtime.enable");
+await cdp.send("Log.enable");
+await cdp.send("Page.enable");
+await cdp.send("Emulation.setDeviceMetricsOverride", {
+  width: 412,
+  height: 915,
+  deviceScaleFactor: 2,
+  mobile: true,
+});
+await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+
+async function evaluate(expression) {
+  const res = await cdp.send("Runtime.evaluate", {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (res.exceptionDetails) {
+    throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text);
+  }
+  return res.result.value;
+}
+
+await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
+
+const booted = await evaluate(`new Promise((resolve) => {
+  const started = Date.now();
+  const tick = () => {
+    const pill = document.querySelector(".balance-pill");
+    const view = document.querySelector("#view");
+    if (pill && view && view.textContent.trim().length > 30) return resolve(true);
+    if (Date.now() - started > 20000) return resolve(false);
+    setTimeout(tick, 100);
+  };
+  tick();
+})`);
+
+if (!booted) {
+  console.error("FAIL: приложение не загрузилось без сервера");
+  console.error(pageErrors.join("\n"));
+  process.exit(1);
+}
+
+const report = await evaluate(`(async () => {
+  const out = { routes: [], actions: [], errors: [] };
+  window.addEventListener("error", (event) => out.errors.push(String(event.message)));
+  window.addEventListener("unhandledrejection", (event) =>
+    out.errors.push(String(event.reason && event.reason.message ? event.reason.message : event.reason)),
+  );
+
+  const mod = await import("/js/api.js");
+  const api = mod.api;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  out.mode = mod.store.mode;
+  out.balance = mod.store.me.balance_cents;
+  out.pill = Boolean(document.querySelector(".mode-pill"));
+  out.headerBalance = document.querySelector("#balanceVal")?.textContent || "";
+
+  const routes = ["home", "slots", "plinko", "crash", "mines", "clicker", "profile", "stairs", "roulette", "coinflip", "cases", "upgrade"];
+  for (const route of routes) {
+    location.hash = "#/" + route;
+    await sleep(450);
+    const view = document.querySelector("#view");
+    out.routes.push({
+      route,
+      text: view.textContent.replace(/\\s+/g, " ").trim().length,
+      html: view.innerHTML.length,
+      empty: view.querySelector(".boot-loader") !== null,
+    });
+  }
+
+  location.hash = "#/home";
+  await sleep(200);
+
+  async function play(label, fn) {
+    try {
+      const res = await fn();
+      const me = res && res.me ? res.me : null;
+      out.actions.push({ label, ok: true, balance: me ? me.balance_cents : null });
+      return res;
+    } catch (err) {
+      out.actions.push({ label, ok: false, error: err.message });
+      return null;
+    }
+  }
+
+  async function fund(min) {
+    for (let i = 0; i < 12; i += 1) {
+      const me = (await api.get("/me")).me;
+      if (me.balance_cents >= min) return me.balance_cents;
+      const tap = await api.post("/clicker/tap", { taps: 100 });
+      if (tap.spent_energy === 0) return tap.me.balance_cents;
+    }
+    return (await api.get("/me")).me.balance_cents;
+  }
+
+  await fund(120);
+  await play("clicker", () => api.post("/clicker/tap", { taps: 25 }));
+  await play("slots", () => api.post("/slots/spin", { slot_id: "gates", amount_cents: 10 }));
+  await play("plinko", () => api.post("/plinko/drop", { amount_cents: 10, rows: 12, risk: "medium" }));
+  await play("roulette", () => api.post("/roulette/spin", { amount_cents: 10, bet_type: "red" }));
+  await play("coinflip", () => api.post("/coinflip/flip", { amount_cents: 10, side: "heads" }));
+
+  await fund(40);
+  const mines = await play("mines-start", () => api.post("/mines/start", { amount_cents: 10, mines: 2 }));
+  if (mines) {
+    let game = mines.game;
+    for (let cell = 0; cell < 25 && game.status === "active"; cell += 1) {
+      try {
+        const res = await api.post("/mines/reveal", { game_id: game.id, cell });
+        game = res.game;
+        if (game.safe_picks >= 2) break;
+      } catch {
+        break;
+      }
+    }
+    if (game.status === "active") {
+      await play("mines-cashout", () => api.post("/mines/cashout", { game_id: game.id }));
+    }
+  }
+
+  await fund(40);
+  const stairs = await play("stairs-start", () => api.post("/stairs/start", { amount_cents: 10, lane: 2 }));
+  if (stairs) {
+    let game = stairs.game;
+    for (let step = 0; step < 3 && game.status === "active"; step += 1) {
+      const res = await api.post("/stairs/step", { game_id: game.id, lane: 1 + step });
+      game = res.game;
+    }
+    if (game.status === "active") {
+      await play("stairs-cashout", () => api.post("/stairs/cashout", { game_id: game.id }));
+    }
+  }
+
+  await fund(620);
+  await play("clicker-upgrade", () => api.post("/clicker/upgrade", { kind: "energy" }));
+
+  const opened = await play("case-open", async () => {
+    await fund(150);
+    return api.post("/cases/open", { case_id: "starter" });
+  });
+  if (opened) {
+    await play("inventory", () => api.get("/inventory"));
+  }
+
+  return out;
+})()`);
+
+function fail(message) {
+  console.error(`FAIL: ${message}`);
+  process.exitCode = 1;
+}
+
+console.log(`Режим: ${report.mode}`);
+if (report.mode !== "offline") fail("приложение не перешло в автономный режим");
+if (!report.pill) fail("в шапке нет метки офлайн");
+if (report.balance !== 500) fail(`стартовый баланс ${report.balance}, ожидался 500`);
+
+for (const route of report.routes) {
+  const status = route.text > 60 && !route.empty ? "ok" : "FAIL";
+  console.log(`  ${status.padEnd(4)} #/${route.route.padEnd(9)} текст ${route.text}, html ${route.html}`);
+  if (status === "FAIL") fail(`экран #/${route.route} пустой`);
+}
+
+for (const action of report.actions) {
+  console.log(
+    `  ${action.ok ? "ok" : "FAIL"}  ${action.label.padEnd(16)} ${
+      action.ok ? `баланс ${action.balance}` : action.error
+    }`,
+  );
+  if (!action.ok) fail(`действие ${action.label}: ${action.error}`);
+}
+for (const error of report.errors) fail(`JS: ${error}`);
+
+/* Crash: ждём фазу ставок, ставим с автовыводом, проверяем выплату. */
+const crashResult = await evaluate(`(async () => {
+  const mod = await import("/js/api.js");
+  const api = mod.api;
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const out = { events: 0, attempts: 0 };
+
+  const socket = mod.openCrashSocket();
+  const seen = [];
+  socket.onmessage = (event) => {
+    out.events += 1;
+    try { seen.push(JSON.parse(event.data).state); } catch {}
+  };
+  await sleep(1200);
+  out.socketStates = Array.from(new Set(seen));
+  socket.close();
+
+  for (let i = 0; i < 8; i += 1) {
+    try { await api.post("/clicker/tap", { taps: 100 }); } catch { break; }
+  }
+
+  for (let attempt = 0; attempt < 3 && out.cashedOut == null; attempt += 1) {
+    out.attempts = attempt + 1;
+    let state = (await api.get("/crash/state")).state;
+    const waitStart = Date.now();
+    while (state !== "waiting" && Date.now() - waitStart < 20000) {
+      await sleep(250);
+      state = (await api.get("/crash/state")).state;
+    }
+    out.stateBeforeBet = state;
+    if (state !== "waiting") return out;
+
+    const before = (await api.get("/me")).me.balance_cents;
+    const bet = await api.post("/crash/bet", { amount_cents: 50, auto_cashout: 1.02 });
+    out.balanceBeforeBet = before;
+    out.balanceAfterBet = bet.me.balance_cents;
+    out.betsInRoom = bet.bets.length;
+
+    const runStart = Date.now();
+    while (state !== "running" && Date.now() - runStart < 15000) {
+      await sleep(150);
+      state = (await api.get("/crash/state")).state;
+    }
+    out.stateRunning = state;
+    if (state !== "running") return out;
+
+    const deadline = Date.now() + 9000;
+    while (Date.now() < deadline) {
+      const snap = await api.get("/crash/state");
+      const mine = snap.bets.find((b) => !b.demo);
+      if (mine && mine.cashed_out != null) {
+        out.cashedOut = mine.cashed_out;
+        out.balanceAfterCash = (await api.get("/me")).me.balance_cents;
+        break;
+      }
+      if (snap.state === "crashed") break;
+      await sleep(150);
+    }
+  }
+  return out;
+})()`);
+
+console.log(
+  `Crash: сокет ${crashResult.events} снимков (${(crashResult.socketStates || []).join(", ")}), фаза ${crashResult.stateBeforeBet}, попыток ${crashResult.attempts}, ставка ${crashResult.balanceBeforeBet} → ${crashResult.balanceAfterBet}, кэшаут ×${crashResult.cashedOut} → ${crashResult.balanceAfterCash}`,
+);
+if (!crashResult.events) fail("локальный сокет Crash не прислал снимков");
+if (crashResult.stateBeforeBet !== "waiting") fail("Crash не перешёл в фазу ставок");
+if (crashResult.stateRunning !== "running") fail("Crash не начал раунд");
+if (!crashResult.cashedOut || crashResult.cashedOut <= 1) fail("кэшаут Crash не сработал");
+if (!(crashResult.balanceAfterCash > crashResult.balanceBeforeBet)) {
+  fail("кэшаут Crash не увеличил баланс");
+}
+
+/* Возвращаемся на главную и снимаем экран. */
+await evaluate(`(async () => { location.hash = "#/home"; await new Promise((r) => setTimeout(r, 600)); })()`);
+const shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+fs.mkdirSync(path.dirname(SHOT), { recursive: true });
+fs.writeFileSync(SHOT, Buffer.from(shot.data, "base64"));
+console.log(`Скриншот: ${SHOT}`);
+
+for (const error of pageErrors) fail(`console: ${error}`);
+
+cdp.close();
+edge.kill();
+server.close();
+await new Promise((resolve) => setTimeout(resolve, 300));
+try {
+  fs.rmSync(profile, { recursive: true, force: true });
+} catch {
+  /* профиль ещё занят — не критично */
+}
+
+if (process.exitCode) {
+  console.error("\nOFFLINE BROWSER FAIL");
+  process.exit(1);
+}
+console.log("\nOFFLINE BROWSER OK");
+process.exit(0);

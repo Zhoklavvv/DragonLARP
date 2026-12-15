@@ -1,0 +1,14 @@
+# Пример crontab для Serv00. Открой: crontab -e
+# flock не даёт запустить две проверки одновременно.
+SHELL=/bin/sh
+PATH=/usr/local/bin:/usr/bin:/bin:$HOME/bin
+MAILTO=""
+
+# Сторож: каждую минуту проверяет процесс и /api/health, при падении поднимает.
+* * * * * /usr/local/bin/flock -n $HOME/dragon_casino/logs/watchdog.lock $HOME/dragon_casino/deploy/serv00/watchdog.sh
+
+# После перезагрузки сервера.
+@reboot $HOME/dragon_casino/deploy/serv00/start.sh
+
+# Ежедневный бэкап SQLite, хранится 14 дней.
+15 4 * * * $HOME/dragon_casino/deploy/serv00/backup.sh

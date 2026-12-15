@@ -1,0 +1,9 @@
+# Зависимости для Serv00 (FreeBSD).
+# uvicorn без [standard]: uvloop/httptools на FreeBSD не нужны, WebSocket
+# обеспечивает websockets. pydantic-core собирается из исходников через Rust.
+fastapi==0.168.0
+uvicorn==0.57.0
+websockets==17.4
+aiogram==3.34.0
+aiosqlite==0.22.1
+python-dotenv==1.2.4

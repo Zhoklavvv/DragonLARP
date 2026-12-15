@@ -1,0 +1,6 @@
+<resources>
+    <color name="ic_launcher_background">#0b0b0e</color>
+    <color name="app_background">#ededee</color>
+    <color name="app_ink">#0b0b0e</color>
+    <color name="app_accent">#ffb000</color>
+</resources>

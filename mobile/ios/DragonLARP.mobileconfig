@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>PayloadContent</key>
+    <array>
+        <dict>
+            <key>FullScreen</key>
+            <true/>
+            <key>Icon</key>
+            <data>
+                iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAAAXNSR0IArs4c6QAAAARnQU1BAACx
+                jwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAA2nSURBVHhe7Z1vqB1HGYejpjE11SqxaqOoFRUS
+                kGpRKipNhMQ/0GokjaipCt6Ckgpy+0FTERMFG1CMFJJ+yW1REluaILa3EWlUkmjRqLS0alNtaFCL
+                rdUiNenNTfNv5bcyl73vnN2d2TO7O/Pu78Pz4Z57zu6cPc+Z884778wuWLLkZRkhWlggHyAkZSg0
+                UQWFJqqg0EQVFJqogkITVVBoogoKTVRBoYkqKDRRBYUOxsUC+X+J7/OJCxTaG8oXMxSaqIJCz4O9
+                b+pQaEqsCgpNVEGhiSooNFEFhSaqoNBEFRS6YzZt2pQtXfoq63ESBgrdMYcP/ybbtm2b9TgJA4Xu
+                EPTMzzzzdM6VV77b+j8ZHwrdIWvWfCB77rn/5uzff5/1fzI+FLpDJicn54QGGzZcZz2HjAeF7pC9
+                e/fME/rYsaMcIAaGQncIBC4KDThADAuF7ojly1dYMgMOEMMSudB6KuEQL0uZDRwghiNyofWA0EKK
+                XIQDxDBQ6I7AhIqUuAgHiGGg0B1gJlSkxBIOEMcneaE3btyYXXrp66zHY6I4oVIFB4jjk7zQW7du
+                zZ588ols8+Yt0YotJ1Sq4ABxPJIX+vLLr5iTIVax5YRKHRwgNid5ocGhQwfmCRGb2KMmVKrgALE5
+                KoRGHC2liEXssgmVOjhAbIYKoSFsVRahT7GrJlSq4ACxGT0JHX4GcPfuXZYUkj7ErptQqYIDRH96
+                Ejo811zzEUuIMroUu25CpY60B4jhO6461AgNfAdfbYvtOqFSBQeIfqgSGjlpKYQLbYntOqFSBweI
+                7qgSumlGwQCxp6amsrVrP5aHMJBcgschKqj7Alx22Zvz5yFswGt37NiRx8UPPfSAde4qOEB0R5XQ
+                AMJIIdoEsuGcGJRiRtBHPHwBIfzExEQu/G23TeXHevTRR6zzpD9A7CaeVic05JAydA3iXgiO/Dik
+                lW10RQqPHl8+h8xHndAhBmJgZsZ+rCkIMRAHI1yR7SVhUSc0wE+3lMoFSHzihP14SPBlQ23HuL13
+                urQbeqgTGgO1O++8wxIpVth7h0WV0Ig1TS7aJWRweU6XsPceHxVCY7A0PX2PJUgZbYcVoUDvjc0d
+                5fsl5SQv9LXXrs/zx1IGyczMceux2EGPfdVVq6z3TMpJWmj0XlKCIv+XOD2RDQg95Hsm1SQpNFJz
+                LtV1KYNZRfm+ST3JCQ2ZfeLlFMEKHBYkNSMpoYcgM7I0nBFsTjJCD0FmDgLHJxmhx1n5kQocBI5P
+                EkLHUHDUNhwEhiF6oVGOGaLYKGY4CAxH1ELjQ/Ythk8NDgLDErXQqAGWAmiCg8DwRCs0inO0hxoc
+                BIYnWqG1p+gAwg3UbqMeRb5/0owohcYHLD987eDXCNP5yOjULb4l5UQpdNcLXWMEv1Dsuf2JTmik
+                6eSHO2Sw8xJXs7gTndC+eylr4NTjt2dnf311dvbQ+7LzP311lt29YI7z970+f/ypfauyr15/hXW9
+                yHyiErq4ebl2Tv7r99mZBz6Xnd938TyB65i9++XZDzYty1a88SLr+pHIhNaedzacfnjSEtWXMz9e
+                mH3z05RaEpXQo3YM0gR65XMH32XJOQ4P3rJYaW/dbLuDaITGjJkUQBOnHrs1y+5dbAkZghN3LczW
+                vucl1jUdItEIjWozKYEWcplHiFjGs3e8wHqsDoQglDoiobUWIfnIvP8bC7M3vfal+fX47OoLrf/X
+                ce6eRdmnVr/SurZDIgqhMTMmRdDA7N9+ZElXxsO3vChb+or51+VLH/UPUSD11e8dbilqFEJrnOqe
+                efbvVk65ik+sHB0uQHT53DpO7ntDtuw1l1jHGgJRCN105/2YQY5ZilYGpJXXxADR5fNdODq9bpCL
+                BqIQWlvtxuwTP7EEqwKhhbwmRf75ff9BIvjV9LetY2knCqFdtvJKiXO/eJslVxmzexbMDQTL2P6F
+                RdbrXEA7UJ4qj6eZ3oXWNt09e+yHllhV/HLrQuuaSD70ziXW61w5+Y+fD+qmQ70LXbc/XWqgkEhK
+                VcW3PvNi65pIkP1ATy5f6wKKntAu3NpCHlcjvQutKf988qn7LaHqQO8rr8ko0JPL17oy8+8/5td5
+                CINET6Gbza+Xoa32+czhdZZMdSy7pDp+NjSNowGKodA+FH/J42qjV6FxGzQpRcqgdlnKVAWyF/Ka
+                lNFkksWAwSHah2VeGLPIY2vCU+iwaCrmx8+6FKkOlwGhYZyBIcBED9qZ/v0Oq+lVaE3pOp+aDcPO
+                Ly6yrkkZSO3J1/uA7ItpKxbiyuNroTehtdVvnPndBkuiOlwyHEXk6304/eDGubai7lweWwu9Ca1t
+                QHjuZ2+1JKrj65/0E7pp6g6YONqgdeFtb0IjLyqlSJkmxfuf//CF1nWp4q87X2gdwxUMWIvtxfhF
+                Hl8DFDoEx5+2BHIBNc/yulTxl1ubCw2KbUbGQ+Mmkb0JrWnP5yYZDuA6qWIYZ3IFmEyHQeM9ECl0
+                AFAvIeVx4f1v9xMaK1rkMXzAF6/Ybo2DQwodAJ+VKUV8V2vvuvEC6xg+oKxVtl3b4LA3obGVrLy4
+                qeJb/2yoKxuVjCs0tlGQbddWideb0Jo2lWkaQ3fdQ8/85zGr7dg7T54nZSh0ADDYkvK40LXQst0G
+                Tdv3egodrjhJk9BAyuNCl0Jjwa5ss0HTtr29Ca1pUAh8K+1Al0JjJlO22aApfecpdDi0CY2VIVKi
+                OnzTduPkoVFrItts0HSPxN6E1rYXx/NHtloS1VG2F0cZTfboMKAaULbZgLsFyHOlSm9Cq5r6bji5
+                Urd9gaTpdgYAy8Nkmw1YniXPlSq9Ca1ttXdez+FZoNRV+Sg2VbfaW0DTjGFvQgNt9yH0XfG99ysX
+                WNekjHe85SLr9a5graNsaxEKHQhNK76B754cv/1O+RZgEmyVK1/vCqbmZVuLUOhAaFpTaPDZoBH7
+                QMtrUsaX1/mFMwZZ2D8KCh0IjZs0+mY7XOs5sP5QvtaFquyGgYPCQGhL3eV4Dg5dU3dNUnb57ODx
+                +nGKppXgvQqtbaGs4fk/bbHkKgMbyMjrIsFmNPJ1Lpz68/esto1C03KsXoUGqPaSF1gDrne7qtob
+                2tBkj2hkXGSbykDoJ8+ZKr0Lra1IyZDvc+cYeiAlJ69LEaT35GsquXextTqlCtSmy3OmSu9Ca5sx
+                LHL6D5ts2UZQNcHSZOdR11DDgFvqyfOmSu9CY0fMY8eOWhdZCy4b0GBKW94wyOCbrsOXSLahjgHX
+                Q7cDlgHJi6wJF6khrrwukNynfqOJzJpy0CAKobXfRRbUSQ1xZX20T/1zE5mBtltWRCE00DYNPoo8
+                nVcxUMTOSNhNCft1TH/NrfYZhUcukydlaNu4MRqhte0VXUbIG9ifvX/1yIWvPmiKn0E0QmsfHEqQ
+                iWiywSPAF+LU47dbx/Tl0KED1ueQOtEIDbTmpKtAvho36UToIMUtgmls3Fpi1N4aTdGUfzZEJTQ2
+                D9RWI+0LhMXGNQafCRIfcJ21hRsgKqFB1yk8TL2jOGdI4Q7Qlt0wRCd0l7H05OSN886LxaLyOVrB
+                hvPy2msgOqEBNhCUH0BoRm2BBamHkD7UVF0niVJosHv3LuuDCMnU1E7rnACLd7XH8Vp7ZxCt0Bgg
+                thl64Nhld1Zdv/7j1vO1oG23UUm0QoO2Q49t275rndOA/8nnpw5uo6fxNhRFohYatJ2bRm8szwnQ
+                ex88eMB6fspom+YeRfRCA6TV5IcTCvRaZbcLRp62zXN3iabtvqpIQmj8TKLMUX5IoUBmoyye1pDO
+                G0KoYUhCaLB8+YpWpS7LegBI3XbWpS2QscGqIPmetJKM0KBtqbds2Wyds8jNN6e3j8iGDddZ7yMO
+                wu01XiQpoUHfUq9cuSqZyRcMqGX7tZOc0ABStylVVToPIASJvbdGfbls9xBoWeh2flZA2xmIqpja
+                gN66rQEjUoYTE9fngzl8gV3Pg5g53jCjfVoWun1wOwX5oYYCUpdlP4pAuO3bd+TZBHkMH/B6HGdU
+                GhHtqPsC4/WatiRoQvJCA0wYjCtTGQht0BPLc44Cvxo33LAxl9JlUga9KSRF3I4JnrovD3pseQwD
+                xhWjvghDoyOh2ws9DPhpxpIi+UGHAjFznXCjwJdhzZoPWjSR76abRq/sxvvWWKzfhI6E7g7coqyt
+                ajn0uk1EDAHqWuT7wt/Yl67JF00r6oQG6K2xIkMKGQJIhNi6K7FxHoQwUmZM9CB2l88fOiqFNqDu
+                t24gNQ44dhsZBROLj9qZFeHF0Ad+VfQgdPvxtARTv21OXR858kgeYyM2bhrLoifGlwO9v+yNAQZ9
+                bXx5tNGD0P2Bn2jEnG0uHAAQfM+eu/LshRwMGpDVwP/Ry48S2IBeGtsNME52Y1BCF8HtMBBnt5Xu
+                GwdIjJk+xsj+DFboIkbutnvuKihxGCi0AEIhVsXauzYHlBAYs5wIJyhxOCi0AxjoYWCJnhwVbBAR
+                sruALQPwGoBc8pBqk/uAQhNVUGiiCgpNVEGhiSooNFEFhSaqoNBEFRSaqIJCE1VQaKIKCk1UQaGJ
+                Kig0UQWFJqqg0EQVFJqogkITVQxI6O63TyDdMyChyRCg0OoY9i8RhSaqoNBEFRTamWH/lKcChR6b
+                kKKHPNYwodBEFRSaqIJCE1VQaKIKCk1UQaGJKig0UQWFJqqg0EQVFJqogkITVfwPECJAxB435WgA
+                AAAASUVORK5CYII=
+            </data>
+            <key>IsRemovable</key>
+            <true/>
+            <key>Label</key>
+            <string>Dragon LARP</string>
+            <key>PayloadDescription</key>
+            <string>Ярлык на Dragon LARP (без адресной строки).</string>
+            <key>PayloadDisplayName</key>
+            <string>Dragon LARP</string>
+            <key>PayloadIdentifier</key>
+            <string>com.dragonlarp.webclip.CBFE6A57</string>
+            <key>PayloadType</key>
+            <string>com.apple.webClip.managed</string>
+            <key>PayloadUUID</key>
+            <string>CBFE6A57-C751-4B76-B624-096F0A3C7CBA</string>
+            <key>PayloadVersion</key>
+            <integer>1</integer>
+            <key>Precomposed</key>
+            <true/>
+            <key>URL</key>
+            <string>https://dragonlarp.serv00.net</string>
+        </dict>
+    </array>
+    <key>PayloadDescription</key>
+    <string>Добавляет ярлык Dragon LARP (dragonlarp.serv00.net) на домашний экран iPhone.</string>
+    <key>PayloadDisplayName</key>
+    <string>Dragon LARP — ярлык на сайт</string>
+    <key>PayloadIdentifier</key>
+    <string>com.dragonlarp.profile.4D3D02AD</string>
+    <key>PayloadOrganization</key>
+    <string>Dragon LARP</string>
+    <key>PayloadRemovalDisallowed</key>
+    <false/>
+    <key>PayloadType</key>
+    <string>Configuration</string>
+    <key>PayloadUUID</key>
+    <string>4D3D02AD-1E4D-4724-BA35-D87A8D1265DF</string>
+    <key>PayloadVersion</key>
+    <integer>1</integer>
+</dict>
+</plist>
