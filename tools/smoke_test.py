@@ -114,9 +114,9 @@ def prepare_test_user(user_id: int = 555_000_999) -> None:
     try:
         with con:
             con.execute(
-                "UPDATE users SET balance_cents = 5000, tap_level = 0, "
+                "UPDATE users SET balance_cents = ?, tap_level = 0, "
                 "energy_level = 0, auto_level = 0 WHERE id = ?",
-                (user_id,),
+                (config.START_BALANCE_CENTS, user_id),
             )
             # Незакрытые игры и предметы от прошлых прогонов ломают проверки.
             con.execute("DELETE FROM nft_items WHERE user_id = ?", (user_id,))
@@ -303,7 +303,7 @@ def main() -> None:
     # Шанс выше 95% и ниже 0.1% отклоняется сервером.
     expect_error(
         "POST", "/upgrade",
-        {"item_ids": [], "cash_cents": 100, "target_gift_id": "easteregg"}, token, 400,
+        {"item_ids": [], "cash_cents": 1000, "target_gift_id": "easteregg"}, token, 400,
     )
     expect_error(
         "POST", "/upgrade",

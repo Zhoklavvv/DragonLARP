@@ -49,10 +49,10 @@ function expectError(fn, status, label) {
 
 const boot = engine.boot();
 eq(boot.config.rate, 90, "курс рубля из конфига");
-eq(boot.config.start_balance_cents, 500, "стартовый баланс $5");
+eq(boot.config.start_balance_cents, 12500, "стартовый баланс $125");
 eq(boot.games.slots.length, 6, "шесть автоматов");
 ok(boot.me.offline === true, "профиль помечен как автономный");
-eq(boot.me.balance_cents, 500, "баланс после старта");
+eq(boot.me.balance_cents, 12500, "баланс после старта");
 
 /* Таблицы RTP из сгенерированных данных. */
 for (const rows of boot.games.plinko.rows) {
@@ -373,7 +373,7 @@ ok(summary.items >= 0, "сводка профиля считается");
 ok(summary.value_cents >= 0, "стоимость инвентаря в сводке");
 
 const reset = engine.resetProgress();
-eq(reset.balance_cents, 500, "сброс вернул стартовый баланс");
+eq(reset.balance_cents, 12500, "сброс вернул стартовый баланс");
 eq(reset.tap.level, 0, "сброс обнулил улучшения");
 eq(call("GET", "/inventory").count, 0, "сброс очистил инвентарь");
 eq(call("GET", "/mines/active").game, null, "сброс закрыл активные игры Miner");

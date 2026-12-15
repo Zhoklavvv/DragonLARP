@@ -63,7 +63,7 @@ def check_case_rtp() -> None:
         check(meta["value_cents"] > 0, f"{gift['id']}: игровая цена положительная")
         check(meta["animation"].startswith("/assets/gifts/"), f"{gift['id']}: есть анимация")
         check(meta["market_avg_ton"] > 0, f"{gift['id']}: есть рыночная медиана")
-        check(meta["market_avg_usd_cents"] > meta["value_cents"], f"{gift['id']}: рыночная цена выше демо")
+        check(meta["market_avg_usd_cents"] == meta["value_cents"], f"{gift['id']}: игровая цена равна медиане Fragment")
         asset = Path(__file__).resolve().parent.parent / "webapp" / meta["animation"].lstrip("/")
         check(asset.is_file(), f"{gift['id']}: файл анимации на месте")
     for case in gifts.CASES:
@@ -98,7 +98,7 @@ async def main() -> None:
         item = result["item"]
         gift = result["gift"]
         check(gift["id"] == item["gift_id"], "подарок в результате совпадает с предметом")
-        check(row["balance_cents"] == 100_000 - 50, "цена кейса списана с баланса")
+        check(row["balance_cents"] == 100_000 - gifts.CASES_BY_ID["starter"]["price_cents"], "цена кейса списана с баланса")
         inv = await inventory_ids(USER)
         check(len(inv) == 1 and inv[0]["id"] == item["id"], "предмет попал в инвентарь")
 
@@ -107,7 +107,7 @@ async def main() -> None:
         check(sold_error is None and sold is not None, "предмет продаётся")
         assert sold is not None and sold_row is not None
         check(sold["value_cents"] == gift["value_cents"], "продажа за полную стоимость подарка")
-        check(sold_row["balance_cents"] == 100_000 - 50 + gift["value_cents"], "баланс вырос на стоимость")
+        check(sold_row["balance_cents"] == 100_000 - gifts.CASES_BY_ID["starter"]["price_cents"] + gift["value_cents"], "баланс вырос на стоимость")
         check(not await inventory_ids(USER), "после продажи инвентарь пуст")
         _, _, error = await nft.sell_item(USER, item["id"])
         check(error == "Предмет не найден в инвентаре", "повторная продажа отклоняется")
@@ -144,13 +144,13 @@ async def main() -> None:
         check(error is None and win is not None and win_row is not None, "апгрейд за баланс выполняется")
         assert win is not None and win_row is not None
         check(win["won"] is True and win["item"] is not None, "roll 0.0 = победа")
-        check(abs(win["chance"] - round(10 * gifts.UPGRADE_RTP / 21, 6)) < 1e-9, "шанс посчитан по формуле")
+        check(abs(win["chance"] - round(10 * gifts.UPGRADE_RTP / gifts.GIFTS_BY_ID["easteregg"]["value_cents"], 6)) < 1e-9, "шанс посчитан по формуле")
         inv = await inventory_ids(USER)
         check(len(inv) == 1 and inv[0]["gift_id"] == "easteregg", "подарок цели выдан в инвентарь")
         check(win_row["balance_cents"] == lose_row["balance_cents"] - 10, "сумма ставки списана")
 
         # --- границы шанса
-        _, _, error = await nft.upgrade(USER, [], 100, "easteregg")
+        _, _, error = await nft.upgrade(USER, [], 1000, "easteregg")
         check(error is not None and "95%" in error, "шанс > 95% отклоняется")
         _, _, error = await nft.upgrade(USER, [], 1, "plushpepe")
         check(error is not None and "0.1%" in error, "шанс < 0.1% отклоняется")

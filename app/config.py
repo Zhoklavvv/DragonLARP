@@ -42,7 +42,7 @@ SECRET_KEY: str = os.getenv("SECRET_KEY", "").strip() or hashlib.sha256(
 ).hexdigest()
 
 USD_RUB_RATE: float = float(os.getenv("USD_RUB_RATE", "90"))
-START_BALANCE_CENTS: int = int(os.getenv("START_BALANCE_CENTS", "500"))
+START_BALANCE_CENTS: int = int(os.getenv("START_BALANCE_CENTS", "12500"))
 
 MIN_BET_CENTS: int = 1
 MAX_BET_CENTS: int = 100_000  # $1000

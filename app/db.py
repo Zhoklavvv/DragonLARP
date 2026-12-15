@@ -119,6 +119,11 @@ CREATE TABLE IF NOT EXISTS device_logins (
     claimed_at  REAL
 );
 CREATE INDEX IF NOT EXISTS idx_device_logins_exp ON device_logins(expires_at);
+
+CREATE TABLE IF NOT EXISTS app_meta (
+    key         TEXT PRIMARY KEY,
+    value       TEXT NOT NULL
+);
 """
 
 
@@ -137,7 +142,47 @@ class Database:
         await self._conn.execute("PRAGMA foreign_keys=ON")
         await self._conn.execute("PRAGMA busy_timeout=5000")
         await self._conn.executescript(SCHEMA)
+        await self._migrate_economy()
         await self._conn.commit()
+
+    async def _migrate_economy(self) -> None:
+        """v2: цены подарков стали реальными медианами Fragment (было 4%).
+
+        Вместе с ценами тем же множителем пересчитываются балансы, история и
+        активные ставки, иначе старые суммы потеряли бы покупательную
+        способность. Баланс не опускается ниже стартового: после смены
+        масштаба цен у обедневших игроков не должно быть тупика.
+        """
+        if self._conn is None:
+            raise RuntimeError("Database is not connected")
+        cur = await self._conn.execute("SELECT value FROM app_meta WHERE key='economy_version'")
+        row = await cur.fetchone()
+        await cur.close()
+        if row is not None and int(row["value"]) >= ECONOMY_VERSION:
+            return
+
+        rebase = PRICE_REBASE
+        await self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            statements = [
+                ("UPDATE users SET balance_cents=balance_cents*?, "
+                 "total_earned_cents=total_earned_cents*?, total_wagered_cents=total_wagered_cents*?",
+                 (rebase, rebase, rebase)),
+                ("UPDATE transactions SET amount_cents=amount_cents*?", (rebase,)),
+                ("UPDATE mines_games SET bet_cents=bet_cents*?, payout_cents=payout_cents*?", (rebase, rebase)),
+                ("UPDATE crash_bets SET amount_cents=amount_cents*?, payout_cents=payout_cents*?", (rebase, rebase)),
+                ("UPDATE stairs_games SET bet_cents=bet_cents*?, payout_cents=payout_cents*?", (rebase, rebase)),
+                ("UPDATE upgrade_games SET stake_cents=stake_cents*?, cash_cents=cash_cents*?", (rebase, rebase)),
+                ("UPDATE users SET balance_cents=? WHERE balance_cents<?", (START_BALANCE_CENTS, START_BALANCE_CENTS)),
+                ("INSERT OR REPLACE INTO app_meta(key, value) VALUES('economy_version', ?)", (str(ECONOMY_VERSION),)),
+            ]
+            for sql, params in statements:
+                await self._conn.execute(sql, params)
+        except BaseException:
+            await self._conn.rollback()
+            raise
+        else:
+            await self._conn.commit()
 
     async def close(self) -> None:
         if self._conn is not None:
@@ -177,6 +222,11 @@ class Database:
             return list(rows)
 
 
-from .config import DATABASE_PATH  # noqa: E402  (после класса, чтобы не плодить циклы)
+from .config import DATABASE_PATH, START_BALANCE_CENTS  # noqa: E402  (после класса, чтобы не плодить циклы)
+
+# Старые демо-цены были 4% от медианы Fragment: при переходе на реальные
+# цены все денежные поля умножаются на 25 (см. Database._migrate_economy).
+PRICE_REBASE = 25
+ECONOMY_VERSION = 2
 
 db = Database(DATABASE_PATH)

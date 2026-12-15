@@ -6,11 +6,11 @@ Telegram и не являются блокчейн-активами.
 
 Средние цены (поле ``market_avg_ton``) — это медиана 60 последних проданных
 лотов каждой коллекции на Fragment (``fragment.com/gifts/<slug>?filter=sold``),
-снятая 14.12.2026. Пересчёт TON → USD для справки сделан по курсу 0.7595
-(tonapi.io на ту же дату). Для демо-экономики стоимость подарка
-масштабирована коэффициентом ``DEMO_PRICE_SCALE`` = 0.04, чтобы кейсы были
-доступны при стартовом балансе $5. ``market_avg_*`` в API — реальная медиана,
-``value_cents`` — игровая оценка, по которой подарок продаётся в баланс.
+снятая 14.12.2026. Пересчёт TON → USD — по курсу 0.7595 (tonapi.io на ту же
+дату). ``PRICE_SCALE`` = 1.0: игровая оценка подарка равна реальной медиане
+Fragment в долларах, поэтому цены в каталоге, инвентаре и апгрейде совпадают
+с рынком. ``market_avg_*`` в API — та же медиана, ``value_cents`` — цена, по
+которой подарок продаётся в баланс.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ UPGRADE_MIN_CHANCE = 0.001
 
 MARKET_SNAPSHOT_DATE = "2026-12-14"
 TON_USD_SNAPSHOT = 0.7595
-DEMO_PRICE_SCALE = 0.04
+PRICE_SCALE = 1.0  # 1.0 = реальная медиана Fragment; было 0.04 в демо-экономике
 MARKET_SOURCE = "Fragment · медиана 60 продаж"
 
 RARITIES: dict[str, dict[str, Any]] = {
@@ -40,8 +40,8 @@ RARITIES: dict[str, dict[str, Any]] = {
 }
 
 
-def _demo_value(ton: float) -> int:
-    return max(1, round(ton * TON_USD_SNAPSHOT * 100 * DEMO_PRICE_SCALE))
+def _price_cents(ton: float) -> int:
+    return max(1, round(ton * TON_USD_SNAPSHOT * 100 * PRICE_SCALE))
 
 
 def _market_usd(ton: float) -> int:
@@ -187,19 +187,20 @@ GIFTS: list[dict[str, Any]] = [
 ]
 
 for _gift in GIFTS:
-    _gift["value_cents"] = _demo_value(float(_gift["market_avg_ton"]))
+    _gift["value_cents"] = _price_cents(float(_gift["market_avg_ton"]))
     _gift["market_avg_usd_cents"] = _market_usd(float(_gift["market_avg_ton"]))
 
 GIFTS_BY_ID = {gift["id"]: gift for gift in GIFTS}
 
 # Веса подобраны под RTP ≈ 97% (проверяется tools/nft_check.py и smoke_test.py).
+# Цены кейсов рассчитаны от реальных цен подарков: EV / 0.97, округлённо.
 # Вес указан в тысячных долях (1000 = 100%).
 CASES: list[dict[str, Any]] = [
     {
         "id": "starter",
         "name": "Стартовый кейс",
         "tagline": "Тёплые подарки и шанс поймать Genie Lamp",
-        "price_cents": 50,
+        "price_cents": 1250,
         "theme": "starter",
         "art": ["🎂", "🧦", "🧁"],
         "drops": [
@@ -221,7 +222,7 @@ CASES: list[dict[str, Any]] = [
         "id": "neon",
         "name": "Неоновый кейс",
         "tagline": "Neko Helmet, Genie Lamp и Durov's Cap",
-        "price_cents": 200,
+        "price_cents": 5000,
         "theme": "neon",
         "art": ["🐱", "🧞", "🧢"],
         "drops": [
@@ -243,7 +244,7 @@ CASES: list[dict[str, Any]] = [
         "id": "royal",
         "name": "Королевский кейс",
         "tagline": "Plush Pepe и Durov's Cap — главные подарки",
-        "price_cents": 500,
+        "price_cents": 12500,
         "theme": "royal",
         "art": ["🧸", "🧢", "💍"],
         "drops": [
@@ -261,7 +262,7 @@ CASES: list[dict[str, Any]] = [
         "id": "cosmic",
         "name": "Легендарный кейс",
         "tagline": "Каждый пятый дроп — Plush Pepe",
-        "price_cents": 1000,
+        "price_cents": 25000,
         "theme": "cosmic",
         "art": ["🧸", "🧞", "🧢"],
         "drops": [

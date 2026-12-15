@@ -286,7 +286,7 @@ const report = await evaluate(`(async () => {
   await play("clicker-upgrade", () => api.post("/clicker/upgrade", { kind: "energy" }));
 
   const opened = await play("case-open", async () => {
-    await fund(150);
+    await fund(1350);
     return api.post("/cases/open", { case_id: "starter" });
   });
   if (opened) {
@@ -304,7 +304,7 @@ function fail(message) {
 console.log(`Режим: ${report.mode}`);
 if (report.mode !== "offline") fail("приложение не перешло в автономный режим");
 if (!report.pill) fail("в шапке нет метки офлайн");
-if (report.balance !== 500) fail(`стартовый баланс ${report.balance}, ожидался 500`);
+if (report.balance !== 12500) fail(`стартовый баланс ${report.balance}, ожидался 12500`);
 
 for (const route of report.routes) {
   const status = route.text > 60 && !route.empty ? "ok" : "FAIL";
