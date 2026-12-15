@@ -66,7 +66,7 @@
 - Визуальный скриншот 1.2 не снят: телефон на экране блокировки (pattern).
   Для 1.1 ранее проверялись главная, слоты, спин $1.00 → $1.01, Crash.
 
-## iOS (код написан, не собран — нет macOS)
+## iOS (IPA собран 15.12.2026 через GitHub Actions)
 - `mobile/ios/DragonLARP/Main.swift` — SwiftUI + WKWebView. Игра в ресурсах
   бандла (`webapp/`), старт с `dragonlarp://app/index.html`;
   `LocalSchemeHandler` отдаёт файлы с MIME-типами, `Access-Control-Allow-Origin:
@@ -75,10 +75,21 @@
   встроенную игру. `WebViewModel` кладёт снимок хранилища в страницу
   (`window.__dmNativeStorage`) и принимает `dmStorage` → `UserDefaults`.
 - `mobile/ios/project.yml` — `sources` включает `../../webapp` как папку
-  ресурсов; версия 1.2 / build 3.
-- `.github/workflows/ios-ipa.yml` — сборка неподписанного IPA на macos-15,
-  проверка `DragonLARP.app/webapp/index.html` и модулей, подстановка
-  `WEBAPP_URL` из переменной репозитория. **Не запускался.**
+  ресурсов; версия 1.3 / build 4.
+- `.github/workflows/ios-ipa.yml` — сборка на macos-26 (Xcode 26.6, SDK
+  iphoneos26.5), проверка `DragonLARP.app/webapp/index.html` и модулей,
+  ad-hoc подпись (`codesign --sign -`) перед упаковкой, подстановка
+  `WEBAPP_URL` из переменной репозитория. Сборка прошла: run 49466706874,
+  `** BUILD SUCCEEDED **`.
+- `mobile/ios/dist/DragonLARP-unsigned.ipa` — 1.04 МБ, 84 записи, arm64,
+  `com.dragonlarp.app` 1.3 (4), `LC_CODE_SIGNATURE` + `_CodeSignature`,
+  CodeDirectory `flags=0x2 (adhoc)`. Копия: `DragonLARP-1.3-adhoc.ipa`
+  рядом с папкой проекта.
+- AltStore 15.12.2026: у пользователя iPhone на iOS 27.3 beta; установка
+  через AltStore падает. В это же время у AltStore массовый сбой подписи и
+  входа: HTTP 503/415/412, -80045, -22410 (issues #1828, #1842, #1867, #1907);
+  в #1907 iloader ставит SideStore с тем же Apple ID, пока AltServer не может
+  войти. Альтернатива — Sideloadly 0.80.0 (заявлена поддержка iOS 27+).
 - `mobile/ios/README.md` обновлён: встроенная игра, мост хранилища, workflow.
 - `.mobileconfig` (Web Clip) не пересобирались: домен тот же (serv00), файлы
   остаются валидными.

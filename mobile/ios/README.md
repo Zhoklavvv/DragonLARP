@@ -47,18 +47,24 @@ powershell -ExecutionPolicy Bypass -File .\dragon_casino\mobile\ios\make_webclip
 ## 3. `.ipa` без своего Mac — GitHub Actions + AltStore
 
 В проекте есть готовый workflow `.github/workflows/ios-ipa.yml`: он собирает
-**неподписанный** `.ipa` на бесплатном macOS-раннере GitHub.
+`.ipa` на бесплатном macOS-раннере GitHub (macos-26, Xcode 26.6, SDK iOS 26.5)
+и подписывает бандл ad-hoc — финальную подпись под AltStore всё равно ставит
+AltServer/Sideloadly.
 
 1. Залей проект в **публичный** репозиторий GitHub (для публичных репозиториев
    macOS-минуты бесплатны; для приватных — 2000 минут в месяц).
 2. Actions → **iOS IPA (unsigned)** → **Run workflow**. Workflow сам проверит,
    что игра попала в бандл (`DragonLARP.app/webapp/index.html`).
 3. Дождись зелёной галочки, скачай артефакт `DragonLARP-unsigned-ipa`,
-   внутри `DragonLARP-unsigned.ipa`.
+   внутри `DragonLARP-unsigned.ipa` (ad-hoc подпись, версия 1.3 / build 4).
 4. На Windows поставь **AltServer** (altstore.io) и **Sideloadly** или сам
    AltStore; подключи iPhone, войди в Apple ID.
 5. AltStore: **My Apps → +** → выбери `DragonLARP-unsigned.ipa`. AltStore
    подпишет его твоим Apple ID и установит.
+
+Если AltStore падает на подписи/входе — это его известная беда конца 2026
+(HTTP 503/415, -80045, -22410): попробуй Sideloadly 0.80.0 или iloader,
+они подписывают тем же бесплатным Apple ID другим кодом.
 
 `.ipa` уже содержит игру: после установки приложение запускается без
 интернета. Адрес сервера можно задать заранее: Settings → Variables → Actions →
