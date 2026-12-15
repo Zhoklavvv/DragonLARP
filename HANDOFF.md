@@ -76,7 +76,7 @@
   (`window.__dmNativeStorage`) и принимает `dmStorage` → `UserDefaults`.
 - `mobile/ios/project.yml` — `sources` включает `../../webapp` как папку
   ресурсов; версия 1.2 / build 3.
-- `.github/workflows/ios-ipa.yml` — сборка неподписанного IPA на macos-14,
+- `.github/workflows/ios-ipa.yml` — сборка неподписанного IPA на macos-15,
   проверка `DragonLARP.app/webapp/index.html` и модулей, подстановка
   `WEBAPP_URL` из переменной репозитория. **Не запускался.**
 - `mobile/ios/README.md` обновлён: встроенная игра, мост хранилища, workflow.
