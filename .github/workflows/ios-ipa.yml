@@ -1,4 +1,5 @@
-# Сборка неподписанного .ipa на macOS-раннере GitHub Actions.
+# Сборка .ipa с ad-hoc подписью на macOS-раннере GitHub Actions (финальную
+# подпись под AltStore всё равно ставит AltServer на Windows).
 #
 # Зачем: .ipa нельзя собрать на Windows, а macOS-раннер GitHub Actions
 # доступен бесплатно для публичных репозиториев. Полученный файл подписывает
@@ -91,6 +92,13 @@ jobs:
           if [ -n "${SERVER_URL:-}" ]; then
             /usr/libexec/PlistBuddy -c "Set :DragonLARPDefaultURL $SERVER_URL" "$APP/Info.plist"
           fi
+          # Ad-hoc подпись: AltStore/AltSign корректнее переподписывает бандл,
+          # у которого уже есть валидная (adhoc) подпись, чем полностью
+          # неподписанный бинарник. Сертификат Apple для этого не нужен,
+          # итоговую подпись всё равно ставит AltServer при установке.
+          codesign --force --sign - --timestamp=none "$APP"
+          codesign --verify --deep --strict "$APP"
+          codesign -dv --verbose=2 "$APP" 2>&1 | sed -n '1,12p'
           rm -rf Payload
           mkdir -p Payload
           cp -R "$APP" Payload/
