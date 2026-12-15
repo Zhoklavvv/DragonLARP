@@ -12,6 +12,7 @@ mobile/android/build/
 mobile/android/dist/
 mobile/android/keystore/
 mobile/ios/build/
+mobile/ios/dist/
 *.apk
 *.jks
 *.keystore
