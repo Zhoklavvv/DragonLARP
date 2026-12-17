@@ -1,4 +1,18 @@
-# HANDOFF — Dragon LARP (15.12.2026)
+# HANDOFF — Dragon LARP (17.12.2026)
+
+## Запуск 17.12.2026 (текущее состояние)
+- Скрипт запущен: `run.py` (uvicorn PID 8476, порт 8000), бот `@dragonlarp_bot` в polling.
+- Туннель: `https://varieties-village-sunset-sounds.trycloudflare.com`
+  (`cloudflared` PID 11492, лог `%TEMP%\cf-tunnel3.log`), `/api/health` → 200,
+  `/api/games` отдаёт `shells`; `WEBAPP_URL` в `.env` обновлён.
+- `tools/bot_setup.py` выполнен: `BOT SETUP OK` (меню, описание, команды, аватар, кнопка web_app).
+- Сеть: WARP был отсоединён (Telegram недоступен напрямую, `api.telegram.org` таймаутил).
+  Включены CloudflareWARP + полный туннель WireGuard (`warp-cli mode warp`,
+  `tunnel protocol set WireGuard`), в `OpenCodeBypass` egress-конфиге
+  `warp_scope=tun` (`%LOCALAPPDATA%\opencodebypass\lane\egress_mode.json`), статус Connected.
+- Важно: туннель и сервер живут только пока запущены `cloudflared` и `run.py`;
+  после перезапуска cloudflared URL меняется — обновить `.env`, перезапустить
+  `run.py` и снова выполнить `tools/bot_setup.py`.
 
 ## Запрос
 1. Довести Mini App до постоянного запуска без домашнего ПК при нулевом бюджете:
@@ -54,12 +68,12 @@
 - Коммит `f62a452` («feat: napyorstki 3/5/8 cups, version 1.6») в `main`.
 
 ## Что работает сейчас
-- Локальный сервер: `run.py` (uvicorn, порт 8000), БД `data/casino.db`,
+- Локальный сервер: `run.py` (uvicorn PID 8476, порт 8000), БД `data/casino.db`,
   таблица `shells_games` создана, `/api/health` 200, смоук проходит.
-- Туннель: `https://quality-hostels-series-revision.trycloudflare.com`
-  (`cloudflared` PID 15816, лог `%TEMP%\cf-tunnel.log`). Живёт только пока
+- Туннель: `https://varieties-village-sunset-sounds.trycloudflare.com`
+  (`cloudflared` PID 11492, лог `%TEMP%\cf-tunnel3.log`). Живёт только пока
   запущены cloudflared и сервер; после перезапуска URL меняется — заново
-  прогнать `tools/bot_setup.py`.
+  прогнать `tools/bot_setup.py` (17.12 URL уже обновлён).
 - Бот `@dragonlarp_bot` (`id=9235240599`): polling, `DEV_MODE=0`.
 
 ## Проверки
