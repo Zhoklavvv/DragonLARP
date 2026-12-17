@@ -1,0 +1,98 @@
+[
+  {
+    "slug": "artisanbrick",
+    "name": "Artisan Brick",
+    "count": 60,
+    "median_ton": 150.0,
+    "min_ton": 115.0,
+    "max_ton": 990.0
+  },
+  {
+    "slug": "bondedring",
+    "name": "Bonded Ring",
+    "count": 60,
+    "median_ton": 199.0,
+    "min_ton": 125.0,
+    "max_ton": 3000.0
+  },
+  {
+    "slug": "hypnolollipop",
+    "name": "Hypno Lollipop",
+    "count": 60,
+    "median_ton": 33.0,
+    "min_ton": 24.0,
+    "max_ton": 300.0
+  },
+  {
+    "slug": "jellybunny",
+    "name": "Jelly Bunny",
+    "count": 60,
+    "median_ton": 55.0,
+    "min_ton": 34.0,
+    "max_ton": 300.0
+  },
+  {
+    "slug": "lovepotion",
+    "name": "Love Potion",
+    "count": 60,
+    "median_ton": 68.0,
+    "min_ton": 49.0,
+    "max_ton": 1333.0
+  },
+  {
+    "slug": "madpumpkin",
+    "name": "Mad Pumpkin",
+    "count": 60,
+    "median_ton": 55.0,
+    "min_ton": 38.0,
+    "max_ton": 575.0
+  },
+  {
+    "slug": "nailbracelet",
+    "name": "Nail Bracelet",
+    "count": 60,
+    "median_ton": 310.0,
+    "min_ton": 250.0,
+    "max_ton": 2655.0
+  },
+  {
+    "slug": "preciouspeach",
+    "name": "Precious Peach",
+    "count": 60,
+    "median_ton": 451.975,
+    "min_ton": 399.4,
+    "max_ton": 2627.0
+  },
+  {
+    "slug": "restlessjar",
+    "name": "Restless Jar",
+    "count": 60,
+    "median_ton": 70.5,
+    "min_ton": 46.0,
+    "max_ton": 700.0
+  },
+  {
+    "slug": "signetring",
+    "name": "Signet Ring",
+    "count": 60,
+    "median_ton": 350.0,
+    "min_ton": 200.0,
+    "max_ton": 1600.0
+  },
+  {
+    "slug": "witchhat",
+    "name": "Witch Hat",
+    "count": 60,
+    "median_ton": 49.0,
+    "min_ton": 32.0,
+    "max_ton": 333.0
+  },
+  {
+    "slug": "jesterhat",
+    "name": "Jester Hat",
+    "count": 60,
+    "median_ton": 70.0,
+    "min_ton": 46.0,
+    "max_ton": 250.0
+  }
+]

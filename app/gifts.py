@@ -185,7 +185,7 @@ GIFTS: list[dict[str, Any]] = [
         "market_avg_ton": 1312.0,
     },
     # Дополнительные подарки: анимации — официальные TGS Telegram из gift_probe,
-    # медианы 60 продаж сняты с Fragment 17.12.2026 (data/fragment_prices_extra.json).
+    # медианы 60 продаж сняты с Fragment 17.12.2026 (tools/fragment_prices_extra.json).
     # Редкость и название коллекции — игровая классификация по цене, не поле Fragment.
     {
         "id": "hypnolollipop",

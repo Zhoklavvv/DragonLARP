@@ -6,7 +6,7 @@
   Bonded Ring, Nail Bracelet, Signet Ring, Precious Peach. TGS распакованы в Lottie JSON
   (`webapp/assets/gifts/*.json`, всего 25 файлов). Имена и цены сняты с Fragment
   скриптом `tools/fetch_fragment_prices.py` — медиана 60 продаж, результат сохранён в
-  `data/fragment_prices_extra.json`. Редкость и названия коллекций — игровая классификация
+  `tools/fragment_prices_extra.json`. Редкость и названия коллекций — игровая классификация
   по цене, не поле Fragment (отмечено комментарием в `app/gifts.py`).
 - Все 25 подарков доступны и в кейсах, и как цели NFT-апгрейда (`/api/cases` отдаёт
   `gifts`, `nft.upgrade` ищет цель в `GIFTS_BY_ID`).
