@@ -360,6 +360,23 @@ def main() -> None:
     assert call("GET", "/inventory", token=token)["count"] == 0
     print(f"case sell: +{money(sold['value_cents'])}, повторная продажа отклонена")
 
+    # Пакетное открытие: 3 кейса за один запрос.
+    starter_price = opened["case"]["price_cents"]
+    batch_before = call("GET", "/me", token=token)["me"]["balance_cents"]
+    batch = call("POST", "/cases/open", {"case_id": "starter", "quantity": 3}, token)
+    assert batch["quantity"] == 3 and len(batch["items"]) == 3 and len(batch["gifts"]) == 3, batch
+    assert batch["total_cost_cents"] == starter_price * 3, batch
+    assert batch["me"]["balance_cents"] == batch_before - starter_price * 3, batch["me"]
+    inv_batch = call("GET", "/inventory", token=token)
+    assert inv_batch["count"] == 3 and {it["id"] for it in inv_batch["items"]} == {it["id"] for it in batch["items"]}
+    for it in batch["items"]:
+        call("POST", "/inventory/sell", {"item_id": it["id"]}, token)
+    assert call("GET", "/inventory", token=token)["count"] == 0
+    # Границы количества: Pydantic отклоняет 0 и 11 с кодом 422.
+    expect_error("POST", "/cases/open", {"case_id": "starter", "quantity": 0}, token, 422)
+    expect_error("POST", "/cases/open", {"case_id": "starter", "quantity": 11}, token, 422)
+    print(f"case batch: 3 кейса, списано {money(starter_price * 3)}, предметов {len(batch['items'])}")
+
     # Предмет как ставка: он исчезает из инвентаря и при победе, и при поражении.
     opened2 = call("POST", "/cases/open", {"case_id": "starter"}, token)
     item2 = opened2["item"]
@@ -379,7 +396,7 @@ def main() -> None:
     )
     print(
         f"upgrade item: chance={(up['chance'] * 100):.2f}% won={up['won']} "
-        f"mult=×{up['multiplier']} inventory={inv2['count']}"
+        f"mult=x{up['multiplier']} inventory={inv2['count']}"
     )
 
     cash_up = call("POST", "/upgrade", {"item_ids": [], "cash_cents": 10, "target_gift_id": "easteregg"}, token)

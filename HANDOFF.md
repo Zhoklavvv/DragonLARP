@@ -1,5 +1,41 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
+## NFT-кейсы: меню подарков и пакетное открытие 1–10 (продолжение 17.12.2026)
+- Готово то, что просил пользователь: клик по карточке кейса открывает меню со списком
+  всех подарков кейса (картинка, редкость, коллекция, шанс на один кейс, игровая цена),
+  а ниже — выбор количества открытий от 1 до 10 (степпер, поле ввода и пресеты 1/2/5/10,
+  кламп 1..10), живой пересчёт суммы и проверка баланса. Количество 1 даёт классический
+  CS2-ролл, 2–10 — пакетное окно с сеткой всех дропов и кнопками «Продать всё» / «Забрать всё».
+- Бэкенд: `app/nft.py` — `open_cases(user_id, case_id, quantity=1)` открывает 1–10 кейсов
+  одной транзакцией, списывает общую стоимость, пишет по одной транзакции `case_open` на
+  каждый подарок; `MAX_CASE_BATCH=10`; старый `open_case` оставлен обёрткой. Ответ содержит
+  `items`, `gifts`, `quantity`, `total_cost_cents`, `total_value_cents` плюс `gift`/`item`
+  для старых клиентов. `app/api.py`: `CaseOpenIn.quantity` с `ge=1, le=10`, эндпоинт вызывает
+  `open_cases`. Офлайн-движок `webapp/js/offline/engine.js` повторяет ту же логику.
+- Фронтенд: `webapp/js/views/cases.js` (+380 строк) — `openCaseMenu`, `openBatchCases`,
+  стили в `webapp/css/nft.css` (+320 строк, включая мобильную адаптацию).
+- Версия кеша `20261217c` → `20261217d`: `app/config.py`, `webapp/index.html` и все импорты
+  `webapp/js/**/*.js`. Кнопка меню бота обновлена `tools/bot_setup.py` → `?v=20261217d`.
+- Исправлено: сообщения с символом `×` в `tools/nft_check.py` и `tools/smoke_test.py`
+  падали на консоли cp1251 — заменены на ASCII `*`/`x`.
+- Проверки (все запущены в этой сессии): `compileall` + `node --check` — OK;
+  `tools/nft_check.py` — `NFT CHECK OK` (включая 10 кейсов, границы 0/11/-1/True);
+  `tools/offline_test.mjs` — 424 проверки, 0 ошибок, `OFFLINE OK`;
+  `tools/smoke_test.py` на живом API — `SMOKE OK` (пакет 3 кейса, 422 на 0 и 11);
+  `tools/offline_browser_test.mjs` — `OFFLINE BROWSER OK` (12 подарков в меню, qty 2→10,
+  ввод 99 → кламп 10, пакет 2 карточки), скриншоты `offline-case-picker.png` и
+  `offline-case-batch.png` в `mobile/android/dist/`.
+- APK: `mobile/android/dist/DragonLARP-1.9.apk` — versionCode 10, versionName 1.9,
+  65 файлов `assets/www` (4.88 МБ), подпись v2/v3 `CN=Dragon LARP`, внутри `case-picker`,
+  `openBatchCases`, `data-qty-step` и импорты `?v=20261217d`. Дефолты `build.ps1` — 1.9/10.
+- IPA не пересобирался (нужен macOS/GitHub Actions); для обновления — push `webapp/**`
+  и забрать unsigned-артефакт из `ios-ipa.yml`.
+- Сервер и туннель из прошлой сессии живы: `run.py` PID 11868 (порт 8000), cloudflared
+  PID 11492, `/api/health` 200, `WEBAPP_URL` тот же. Бэкенд-код пакетного открытия уже
+  загружен процессом; `config.py` с версией `d` в память не перечитан, но статические файлы
+  отдаются с диска, а кнопка бота обновлена через `bot_setup.py`. При полном рестарте
+  `run.py` версия подхватится автоматически.
+
 ## Запуск 17.12.2026 (текущее состояние)
 - Скрипт запущен: `run.py` (uvicorn PID 13684, порт 8000), бот `@dragonlarp_bot` в polling.
 - Туннель: `https://varieties-village-sunset-sounds.trycloudflare.com`

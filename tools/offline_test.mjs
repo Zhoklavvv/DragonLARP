@@ -324,6 +324,34 @@ for (const caseData of catalog.cases) {
   );
 }
 
+/* Пакетное открытие: 2 кейса за раз одной операцией, затем продаём дроп. */
+const starterCase = catalog.cases.find((item) => item.id === "starter");
+const batchBefore = call("GET", "/me").me.balance_cents;
+const batch = call("POST", "/cases/open", { case_id: "starter", quantity: 2 });
+eq(batch.quantity, 2, "пакет открыл 2 кейса");
+eq(batch.items.length, 2, "пакет вернул 2 предмета");
+eq(batch.gifts.length, 2, "пакет вернул 2 подарка");
+eq(batch.total_cost_cents, starterCase.price_cents * 2, "стоимость пакета = цена × 2");
+eq(call("GET", "/me").me.balance_cents, batchBefore - starterCase.price_cents * 2, "за пакет списана общая сумма");
+ok(batch.items.every((it) => it.gift && it.id > 0), "у каждого предмета пакета есть подарок и id");
+const batchInv = call("GET", "/inventory");
+eq(batchInv.count, 2, "оба предмета пакета в инвентаре");
+for (const it of batch.items) {
+  const soldBatch = call("POST", "/inventory/sell", { item_id: it.id });
+  eq(soldBatch.item_id, it.id, "предмет пакета продаётся");
+}
+eq(call("GET", "/inventory").count, 0, "после продажи пакета инвентарь пуст");
+expectError(
+  () => call("POST", "/cases/open", { case_id: "starter", quantity: 0 }),
+  400,
+  "0 кейсов отклоняется",
+);
+expectError(
+  () => call("POST", "/cases/open", { case_id: "starter", quantity: 11 }),
+  400,
+  "11 кейсов отклоняется",
+);
+
 const balanceBeforeCases = call("GET", "/me").me.balance_cents;
 let casePayout = 0;
 for (let i = 0; i < 8; i += 1) {

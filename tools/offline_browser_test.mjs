@@ -471,6 +471,118 @@ console.log(
 );
 await saveShot(path.resolve(path.dirname(SHOT), "offline-shells-result.png"));
 
+/* NFT-кейс: клик по карточке открывает меню со списком подарков и выбором 1–10. */
+await evaluate(`localStorage.clear()`);
+await cdp.send("Page.navigate", { url: `http://127.0.0.1:${port}/#/cases` });
+await new Promise((resolve) => setTimeout(resolve, 350));
+const pickerUi = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const waitFor = async (fn, ms = 12000) => {
+    const start = Date.now();
+    while (!fn()) {
+      if (Date.now() - start > ms) return false;
+      await sleep(70);
+    }
+    return true;
+  };
+  const ready = await waitFor(() => document.querySelector('.case-card[data-open="starter"]'));
+  if (!ready) return { error: "карточка кейса не появилась" };
+  /* Сбрасываем офлайн-прогресс, чтобы баланс был ровно стартовым (12500). */
+  const mod = await import((() => {
+    const u = new URL(document.querySelector('script[type="module"][src*="/js/app.js"]').src);
+    return u.pathname.replace(/app\.js$/, "api.js") + u.search;
+  })());
+  mod.offlineReset();
+  await mod.api.get("/me");
+  location.hash = "#/home";
+  await sleep(160);
+  location.hash = "#/cases";
+  const readyFresh = await waitFor(() => document.querySelector('.case-card[data-open="starter"]'));
+  if (!readyFresh) return { error: "кейсы не перерисовались после сброса" };
+  const card = document.querySelector('.case-card[data-open="starter"]');
+  card.click();
+  const pickerShown = await waitFor(() => Boolean(document.querySelector(".modal-case-picker .case-picker")));
+  const rows = Array.from(document.querySelectorAll(".case-pick-row"));
+  const names = rows.map((r) => r.querySelector(".case-pick-info b")?.textContent.trim());
+  const chances = rows.map((r) => r.querySelector(".case-pick-chance")?.textContent.trim());
+  const qtyInput = document.querySelector("#pickerQty");
+  const plus = document.querySelector('[data-qty-step="1"]');
+  plus.click();
+  const qtyAfterPlus = qtyInput.value;
+  document.querySelector('[data-qty-set="10"]').click();
+  const qtyAfterPreset = qtyInput.value;
+  const label10 = document.querySelector("#pickerOpenLabel").textContent.trim();
+  const total10 = document.querySelector("#pickerTotal").textContent.trim();
+  const disabledAt10 = document.querySelector("#pickerOpenBtn").disabled;
+  qtyInput.value = "99";
+  qtyInput.dispatchEvent(new Event("input", { bubbles: true }));
+  const clamped = qtyInput.value;
+  document.querySelector('[data-qty-set="2"]').click();
+  const label2 = document.querySelector("#pickerOpenLabel").textContent.trim();
+  document.querySelector("#pickerOpenBtn").click();
+  const batchShown = await waitFor(
+    () => document.querySelectorAll(".case-batch-card").length === 2 && document.querySelector(".case-batch-actions"),
+  );
+  const cards = document.querySelectorAll(".case-batch-card").length;
+  const hasSell = Boolean(document.querySelector("[data-batch-sell]"));
+  const hasKeep = Boolean(document.querySelector("[data-batch-keep]"));
+  document.querySelector("[data-batch-keep]")?.click();
+  await sleep(260);
+  return {
+    pickerShown, rowCount: rows.length, names, chances,
+    qtyAfterPlus, qtyAfterPreset, label10, total10, disabledAt10, clamped, label2,
+    batchShown, cards, hasSell, hasKeep,
+    modalClosed: !document.querySelector(".modal-case-batch"),
+  };
+})()`);
+if (pickerUi.error) fail(`NFT-меню: ${pickerUi.error}`);
+if (!pickerUi.pickerShown || pickerUi.rowCount !== 12) fail(`NFT-меню: строк подарков ${pickerUi.rowCount}, ожидалось 12`);
+if (!pickerUi.chances.every((c) => /%$/.test(c))) fail("NFT-меню: у подарков нет шансов");
+if (pickerUi.qtyAfterPlus !== "2") fail(`NFT-меню: + дал ${pickerUi.qtyAfterPlus}, ожидалось 2`);
+if (pickerUi.qtyAfterPreset !== "10") fail(`NFT-меню: пресет 10 дал ${pickerUi.qtyAfterPreset}`);
+if (!pickerUi.label10.includes("10 кейсов") || pickerUi.disabledAt10) fail(`NFT-меню: на 10 кейсов кнопка/подпись <${pickerUi.label10}>, disabled=${pickerUi.disabledAt10}`);
+if (pickerUi.clamped !== "10") fail(`NFT-меню: ввод 99 ограничился значением ${pickerUi.clamped}`);
+if (!pickerUi.batchShown || pickerUi.cards !== 2) fail(`NFT-меню: пакетное открытие показало ${pickerUi.cards} карточек`);
+if (!pickerUi.hasSell || !pickerUi.hasKeep) fail("NFT-меню: нет кнопок продажи/забора пакета");
+console.log(
+  `NFT-меню: подарков ${pickerUi.rowCount}, шанс первого <${pickerUi.chances[0]}>, ` +
+    `qty 2 → <${pickerUi.label2}>, 10 → <${pickerUi.label10}> (${pickerUi.total10}); ` +
+    `пакет: карточек ${pickerUi.cards}, закрыто ${pickerUi.modalClosed}`,
+);
+
+/* Скриншоты меню кейса и результата пакетного открытия для визуальной проверки вёрстки. */
+await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  document.querySelector('.case-card[data-open="starter"]')?.click();
+  await sleep(500);
+  document.querySelector('[data-qty-set="2"]')?.click();
+  await sleep(200);
+})()`);
+await saveShot(path.resolve(path.dirname(SHOT), "offline-case-picker.png"));
+await evaluate(`(async () => {
+  document.querySelector("[data-picker-close]")?.click();
+  await new Promise((r) => setTimeout(r, 300));
+})()`);
+
+const batchShotState = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  document.querySelector('.case-card[data-open="starter"]')?.click();
+  await sleep(400);
+  document.querySelector('[data-qty-set="2"]')?.click();
+  await sleep(150);
+  document.querySelector("#pickerOpenBtn")?.click();
+  const start = Date.now();
+  while (document.querySelectorAll(".case-batch-card").length < 2 && Date.now() - start < 6000) await sleep(80);
+  await sleep(650);
+  return { cards: document.querySelectorAll(".case-batch-card").length };
+})()`);
+if (batchShotState.cards !== 2) fail(`NFT-меню: для скриншота пакета карточек ${batchShotState.cards}`);
+await saveShot(path.resolve(path.dirname(SHOT), "offline-case-batch.png"));
+await evaluate(`(async () => {
+  document.querySelector("[data-batch-keep]")?.click();
+  await new Promise((r) => setTimeout(r, 300));
+})()`);
+
 /* Возвращаемся на главную и снимаем экран. */
 await evaluate(`(async () => { location.hash = "#/home"; await new Promise((r) => setTimeout(r, 600)); })()`);
 const shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });

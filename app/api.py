@@ -116,6 +116,7 @@ class CoinflipIn(BetIn):
 
 class CaseOpenIn(BaseModel):
     case_id: str = Field(min_length=1, max_length=32)
+    quantity: int = Field(default=1, ge=1, le=nft.MAX_CASE_BATCH)
 
 
 class SellItemIn(BaseModel):
@@ -663,7 +664,7 @@ async def get_inventory(user: dict[str, Any] = Depends(current_user)) -> dict[st
 async def open_case(
     body: CaseOpenIn, user: dict[str, Any] = Depends(current_user)
 ) -> dict[str, Any]:
-    result, row, error = await nft.open_case(int(user["id"]), body.case_id)
+    result, row, error = await nft.open_cases(int(user["id"]), body.case_id, body.quantity)
     if error:
         raise HTTPException(status_code=400, detail=error)
     assert result is not None and row is not None

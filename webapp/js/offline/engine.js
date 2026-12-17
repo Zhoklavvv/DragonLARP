@@ -10,8 +10,8 @@
  * генерируется из Python-модулей (tools/gen_offline_data.py).
  */
 
-import { DATA } from "./data.js?v=20261217c";
-import storage from "../storage.js?v=20261217c";
+import { DATA } from "./data.js?v=20261217d";
+import storage from "../storage.js?v=20261217d";
 
 const STORAGE_KEY = "dm_offline_state_v1";
 const STATE_VERSION = 1;
@@ -966,26 +966,33 @@ function openCase(body) {
   const caseId = String(body?.case_id || "");
   const caseData = CASES.cases.find((item) => item.id === caseId);
   if (!caseData) throw new EngineError("Кейс не найден", 404);
+  const rawQuantity = body?.quantity === undefined ? 1 : Number(body.quantity);
+  if (!Number.isInteger(rawQuantity) || rawQuantity < 1 || rawQuantity > 10) {
+    throw new EngineError("Можно открыть от 1 до 10 кейсов за раз", 400);
+  }
+  const quantity = rawQuantity;
   const price = caseData.price_cents;
+  const totalCost = price * quantity;
 
   accrue();
-  if (state.user.balance_cents < price) throw new EngineError("Недостаточно средств", 400);
-  betMoney(price, "case_open", { case: caseId });
+  if (state.user.balance_cents < totalCost) throw new EngineError("Недостаточно средств", 400);
+  state.user.balance_cents -= totalCost;
+  state.user.total_wagered_cents += totalCost;
 
-  const giftId = caseWeightedGift(caseData);
-  const gift = giftOf(giftId);
-  const item = {
-    id: state.seq.item++,
-    gift_id: giftId,
-    source: caseId,
-    status: "owned",
-    created_at: now(),
-  };
-  state.items.push(item);
-  /* Метаданные для истории: betMoney записал транзакцию раньше, дополняем её. */
-  const tx = state.tx[0];
-  if (tx && tx.kind === "case_open") {
-    tx.meta = {
+  const items = [];
+  for (let i = 0; i < quantity; i += 1) {
+    const giftId = caseWeightedGift(caseData);
+    const gift = giftOf(giftId);
+    const item = {
+      id: state.seq.item++,
+      gift_id: giftId,
+      source: caseId,
+      status: "owned",
+      created_at: now(),
+    };
+    state.items.push(item);
+    items.push(itemPayload(item));
+    record("case_open", -price, {
       case: caseId,
       case_name: caseData.name,
       gift_id: giftId,
@@ -994,10 +1001,23 @@ function openCase(body) {
       rarity: gift.rarity,
       value_cents: gift.value_cents,
       item_id: item.id,
-    };
+      quantity,
+    });
   }
   persist();
-  return { case: caseData, gift, item: itemPayload(item), me: mePayload() };
+  const gifts = items.map((entry) => entry.gift);
+  return {
+    case: caseData,
+    quantity,
+    unit_price_cents: price,
+    total_cost_cents: totalCost,
+    total_value_cents: gifts.reduce((sum, gift) => sum + gift.value_cents, 0),
+    items,
+    gifts,
+    gift: gifts[0],
+    item: items[0],
+    me: mePayload(),
+  };
 }
 
 function sellItem(body) {

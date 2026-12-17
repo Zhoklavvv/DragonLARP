@@ -1,10 +1,10 @@
 /* NFT-кейсы: каталог, открытие CS2-лентой в отдельном окне, инвентарь. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217c";
-import { createGiftArtHydrator, giftArtHtml, giftPoster } from "../giftart.js?v=20261217c";
-import { play } from "../sound.js?v=20261217c";
-import storage from "../storage.js?v=20261217c";
-import { escapeHtml, icon, openModal, sleep, toast } from "../ui.js?v=20261217c";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217d";
+import { createGiftArtHydrator, giftArtHtml, giftPoster } from "../giftart.js?v=20261217d";
+import { play } from "../sound.js?v=20261217d";
+import storage from "../storage.js?v=20261217d";
+import { escapeHtml, icon, openModal, sleep, toast } from "../ui.js?v=20261217d";
 
 const RARITY_RANK = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 const REEL_CARDS = 56;
@@ -27,6 +27,13 @@ function marketShort(g) {
   return `Рынок ≈ ${fmt(g.market_avg_usd_cents)}`;
 }
 
+function chanceLabel(chance) {
+  const pct = Math.max(0, Number(chance) || 0) * 100;
+  if (pct >= 1) return `${pct.toFixed(1)}%`;
+  if (pct >= 0.01) return `${pct.toFixed(2).replace(/0+$/, "").replace(/\.$/, "")}%`;
+  return `${pct.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%`;
+}
+
 function itemCard(item) {
   const g = item.gift;
   return `
@@ -46,7 +53,7 @@ function itemCard(item) {
 function caseCard(c) {
   const top = c.drops.slice(-3).reverse();
   return `
-    <article class="case-card theme-${c.theme}">
+    <article class="case-card theme-${c.theme}" data-open="${c.id}" role="button" tabindex="0" aria-label="Выбрать кейс ${escapeHtml(c.name)}">
       <div class="case-card-top">
         <span class="case-rtp">RTP ${c.rtp.toFixed(2)}%</span>
         <span class="case-price">${fmt(c.price_cents)}</span>
@@ -58,7 +65,7 @@ function caseCard(c) {
         ${top
           .map(
             (d) =>
-              `<span class="case-drop" title="${escapeHtml(d.gift.name)} · ${Math.max(0.1, d.chance * 100).toFixed(1)}%">${d.gift.emoji} ${Math.max(0.1, d.chance * 100).toFixed(1)}%</span>`,
+              `<span class="case-drop" title="${escapeHtml(d.gift.name)} · ${chanceLabel(d.chance)}">${d.gift.emoji} ${chanceLabel(d.chance)}</span>`,
           )
           .join("")}
       </div>
@@ -108,6 +115,7 @@ export async function render(root) {
   let busy = false;
   let disposed = false;
   let activeClose = null;
+  let activePicker = null;
 
   root.innerHTML = `
     <div class="nft-shell">
@@ -190,8 +198,13 @@ export async function render(root) {
   }
 
   function setButtonsDisabled(disabled) {
-    root.querySelectorAll("[data-open]").forEach((b) => {
+    root.querySelectorAll("button[data-open]").forEach((b) => {
       b.disabled = disabled;
+    });
+    root.querySelectorAll(".case-card").forEach((card) => {
+      card.classList.toggle("is-busy", disabled);
+      if (disabled) card.setAttribute("aria-disabled", "true");
+      else card.removeAttribute("aria-disabled");
     });
   }
 
@@ -213,6 +226,344 @@ export async function render(root) {
     } finally {
       busy = false;
     }
+  }
+
+  function openCaseMenu(caseId) {
+    if (busy) return;
+    const box = cases.find((c) => c.id === caseId);
+    if (!box) return;
+    const drops = (box.drops || []).slice().sort((a, b) => b.gift.value_cents - a.gift.value_cents);
+    activePicker?.close();
+    let quantity = 1;
+
+    const modal = openModal(
+      `<div class="case-picker">
+        <div class="case-modal-head">
+          <div>
+            <span class="case-modal-kicker">${icon("case", 14)} NFT-кейс · ${drops.length} ${plural(drops.length, "подарок", "подарка", "подарков")}</span>
+            <h2>${escapeHtml(box.name)}</h2>
+            <p class="case-picker-tagline">${escapeHtml(box.tagline)}</p>
+          </div>
+          <button class="case-modal-close" type="button" data-picker-close aria-label="Закрыть">${icon("close", 20)}</button>
+        </div>
+        <div class="case-picker-meta">
+          <span class="case-picker-badge">Цена: <b>${fmt(box.price_cents)}</b></span>
+          <span class="case-picker-badge">RTP: <b>${box.rtp.toFixed(2)}%</b></span>
+        </div>
+        <div class="case-picker-body">
+          <div class="case-picker-list-wrap">
+            <div class="case-picker-list-title">Что может выпасть</div>
+            <div class="case-picker-list" role="list">
+              ${drops
+                .map((d) => {
+                  const g = d.gift;
+                  return `<div class="case-pick-row rarity-${g.rarity}" role="listitem">
+                    <span class="case-pick-art-wrap">${giftArtHtml(g, { label: g.name })}</span>
+                    <span class="case-pick-info">
+                      <b>${escapeHtml(g.name)}</b>
+                      <small>${escapeHtml(g.rarity_ru)} · ${escapeHtml(g.collection)}</small>
+                    </span>
+                    <span class="case-pick-chance" title="Шанс выпадения за один кейс">${chanceLabel(d.chance)}</span>
+                    <span class="case-pick-value">${fmt(g.value_cents)}</span>
+                  </div>`;
+                })
+                .join("")}
+            </div>
+            <p class="case-picker-note">Шансы указаны на один кейс. Все подарки попадают в инвентарь.</p>
+          </div>
+          <aside class="case-picker-side">
+            <div class="case-picker-side-title">Сколько кейсов открыть?</div>
+            <div class="case-qty-stepper">
+              <button class="case-qty-btn" type="button" data-qty-step="-1" aria-label="Уменьшить количество">−</button>
+              <input class="case-qty-input" id="pickerQty" type="number" min="1" max="10" step="1" value="1" inputmode="numeric" aria-label="Количество кейсов от 1 до 10">
+              <button class="case-qty-btn" type="button" data-qty-step="1" aria-label="Увеличить количество">+</button>
+            </div>
+            <div class="case-qty-presets" aria-label="Быстрый выбор количества">
+              ${[1, 2, 5, 10]
+                .map((n) => `<button class="case-qty-preset" type="button" data-qty-set="${n}">${n}</button>`)
+                .join("")}
+            </div>
+            <div class="case-picker-summary">
+              <div><span>Цена за кейс</span><b>${fmt(box.price_cents)}</b></div>
+              <div><span>Кейсов</span><b id="pickerQtyLabel">1</b></div>
+              <div class="case-picker-total"><span>Итого</span><b id="pickerTotal">${fmt(box.price_cents)}</b></div>
+            </div>
+            <p class="case-picker-balance" id="pickerHint"></p>
+            <button class="case-picker-open-btn" id="pickerOpenBtn" type="button" data-picker-open>
+              ${icon("case", 17)} <span id="pickerOpenLabel">Открыть 1 кейс</span>
+            </button>
+          </aside>
+        </div>
+      </div>`,
+      { className: "modal-case modal-case-picker", dismissible: false },
+    );
+
+    const { overlay } = modal;
+    const pickerArt = createGiftArtHydrator();
+    pickerArt.hydrate(overlay);
+    const qtyInput = overlay.querySelector("#pickerQty");
+    const qtyLabel = overlay.querySelector("#pickerQtyLabel");
+    const totalEl = overlay.querySelector("#pickerTotal");
+    const hintEl = overlay.querySelector("#pickerHint");
+    const openBtn = overlay.querySelector("#pickerOpenBtn");
+    const openLabel = overlay.querySelector("#pickerOpenLabel");
+    let closed = false;
+
+    function refresh() {
+      const balance = Math.max(0, Math.floor(Number(store.me?.balance_cents) || 0));
+      const total = box.price_cents * quantity;
+      qtyLabel.textContent = String(quantity);
+      totalEl.textContent = fmt(total);
+      const short = balance < total;
+      hintEl.textContent = short
+        ? `Не хватает ${fmt(total - balance)} · баланс ${fmt(balance)}`
+        : `Баланс: ${fmt(balance)}`;
+      hintEl.classList.toggle("is-short", short);
+      openBtn.disabled = short;
+      openLabel.textContent = `Открыть ${quantity} ${plural(quantity, "кейс", "кейса", "кейсов")} · ${fmt(total)}`;
+      openBtn.dataset.quantity = String(quantity);
+      overlay.querySelectorAll("[data-qty-step]").forEach((btn) => {
+        const step = Number(btn.dataset.qtyStep);
+        btn.disabled = step < 0 ? quantity <= 1 : quantity >= 10;
+      });
+      overlay.querySelectorAll("[data-qty-set]").forEach((btn) => {
+        btn.classList.toggle("is-active", Number(btn.dataset.qtySet) === quantity);
+      });
+    }
+
+    const setQty = (value, { syncInput = true } = {}) => {
+      const n = Math.trunc(Number(value));
+      quantity = Math.max(1, Math.min(10, Number.isFinite(n) ? n : 1));
+      if (syncInput) qtyInput.value = String(quantity);
+      refresh();
+    };
+
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      document.removeEventListener("keydown", onKey);
+      pickerArt.destroy();
+      modal.close();
+      if (activePicker === picker) activePicker = null;
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") close();
+    };
+    const picker = { close, refresh };
+    activePicker = picker;
+    document.addEventListener("keydown", onKey);
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay) close();
+    });
+    overlay.querySelector("[data-picker-close]")?.addEventListener("click", close);
+    overlay.querySelectorAll("[data-qty-step]").forEach((btn) => {
+      btn.addEventListener("click", () => setQty(quantity + Number(btn.dataset.qtyStep)));
+    });
+    overlay.querySelectorAll("[data-qty-set]").forEach((btn) => {
+      btn.addEventListener("click", () => setQty(Number(btn.dataset.qtySet)));
+    });
+    qtyInput.addEventListener("input", () => {
+      if (qtyInput.value === "") return;
+      const n = Math.trunc(Number(qtyInput.value));
+      if (!Number.isFinite(n)) return;
+      const next = Math.max(1, Math.min(10, n));
+      if (String(next) !== qtyInput.value) qtyInput.value = String(next);
+      quantity = next;
+      refresh();
+    });
+    qtyInput.addEventListener("blur", () => {
+      qtyInput.value = String(quantity);
+    });
+    qtyInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        openBtn.click();
+      }
+    });
+    openBtn.addEventListener("click", () => {
+      if (openBtn.disabled || busy) return;
+      const chosen = quantity;
+      close();
+      if (chosen === 1) openCase(caseId);
+      else openBatchCases(box, chosen);
+    });
+    refresh();
+  }
+
+  function openBatchCases(box, quantity) {
+    if (busy) return;
+    const totalCost = box.price_cents * quantity;
+    if ((store.me?.balance_cents || 0) < totalCost) {
+      play("error");
+      toast("Недостаточно средств для выбранного количества кейсов", "error");
+      return;
+    }
+
+    busy = true;
+    setButtonsDisabled(true);
+    play("caseOpen");
+    haptic("light");
+
+    const modal = openModal(
+      `<div class="case-modal case-batch">
+        <div class="case-modal-head">
+          <div>
+            <span class="case-modal-kicker">${icon("case", 14)} Открытие ${quantity} ${plural(quantity, "кейса", "кейсов", "кейсов")}</span>
+            <h2>${escapeHtml(box.name)} × ${quantity}</h2>
+          </div>
+          <button class="case-modal-close" type="button" data-batch-close aria-label="Закрыть" disabled>${icon("close", 20)}</button>
+        </div>
+        <div class="case-stage case-batch-stage" id="caseBatchStage">
+          <div class="case-stage-loading"><span class="spinner"></span><p>Открываем ${quantity} ${plural(quantity, "кейс", "кейса", "кейсов")}…</p></div>
+        </div>
+        <div class="case-batch-footer" id="caseBatchFooter"></div>
+      </div>`,
+      { className: "modal-case modal-case-batch", dismissible: false },
+    );
+
+    const { overlay } = modal;
+    const modalArt = createGiftArtHydrator();
+    const closeBtn = overlay.querySelector("[data-batch-close]");
+    const stage = overlay.querySelector("#caseBatchStage");
+    const footer = overlay.querySelector("#caseBatchFooter");
+    let closed = false;
+    let finished = false;
+    let selling = false;
+
+    const closeBatch = () => {
+      if (closed) return;
+      closed = true;
+      modalArt.destroy();
+      modal.close();
+      if (activeClose === closeBatch) activeClose = null;
+    };
+    activeClose = closeBatch;
+    closeBtn.addEventListener("click", () => {
+      if (finished) closeBatch();
+    });
+
+    const fail = (message) => {
+      if (closed) return;
+      finished = true;
+      closeBtn.disabled = false;
+      stage.innerHTML = `
+        <div class="case-stage-error">
+          <div class="case-stage-emoji">😿</div>
+          <p>${escapeHtml(message || "Не удалось открыть кейсы")}</p>
+          <button class="btn btn-primary" type="button" data-batch-keep>Закрыть</button>
+        </div>`;
+      footer.innerHTML = "";
+      stage.querySelector("[data-batch-keep]")?.addEventListener("click", closeBatch);
+      play("error");
+      haptic("error");
+    };
+
+    (async () => {
+      let res;
+      try {
+        res = await api.post("/cases/open", { case_id: box.id, quantity });
+      } catch (err) {
+        busy = false;
+        if (!disposed) setButtonsDisabled(false);
+        fail(err?.message);
+        return;
+      }
+
+      const newItems = Array.isArray(res.items) ? res.items.slice() : res.item ? [res.item] : [];
+      if (closed || disposed) {
+        items = [...newItems.slice().reverse(), ...items];
+        busy = false;
+        if (!disposed) {
+          renderInventory();
+          setButtonsDisabled(false);
+        }
+        return;
+      }
+      if (!newItems.length) {
+        busy = false;
+        setButtonsDisabled(false);
+        fail("Не удалось получить результаты открытия");
+        return;
+      }
+
+      items = [...newItems.slice().reverse(), ...items];
+      renderInventory();
+      const totalValue = newItems.reduce((sum, it) => sum + it.gift.value_cents, 0);
+      const best = newItems.reduce((a, b) => (b.gift.value_cents > a.gift.value_cents ? b : a), newItems[0]);
+
+      stage.innerHTML = `
+        <div class="case-batch-summary">
+          <div><span>Открыто</span><b>${newItems.length} ${plural(newItems.length, "кейс", "кейса", "кейсов")}</b></div>
+          <div><span>Стоимость дропа</span><b>${fmt(totalValue)}</b></div>
+          <div><span>Лучший подарок</span><b>${escapeHtml(best.gift.name)} · ${fmt(best.gift.value_cents)}</b></div>
+        </div>
+        <div class="case-batch-grid">
+          ${newItems
+            .map((it, idx) => {
+              const g = it.gift;
+              return `<article class="case-batch-card rarity-${g.rarity}" style="--i:${idx}">
+                <span class="case-batch-rarity">${escapeHtml(g.rarity_ru)}</span>
+                <div class="case-batch-art">${giftArtHtml(g, { live: true, label: g.name })}</div>
+                <b class="case-batch-name">${escapeHtml(g.name)}</b>
+                <small class="case-batch-value">${fmt(g.value_cents)}</small>
+              </article>`;
+            })
+            .join("")}
+        </div>`;
+      modalArt.hydrate(stage);
+      footer.innerHTML = `
+        <div class="case-batch-total">Получено ${newItems.length} ${plural(newItems.length, "подарок", "подарка", "подарков")} на <b>${fmt(totalValue)}</b> · списано <b>${fmt(res.total_cost_cents ?? totalCost)}</b></div>
+        <div class="case-batch-actions">
+          <button class="btn btn-ghost" type="button" data-batch-sell>${icon("coin", 15)} Продать всё · +${fmt(totalValue)}</button>
+          <button class="btn btn-primary" type="button" data-batch-keep>Забрать всё</button>
+        </div>`;
+      finished = true;
+      closeBtn.disabled = false;
+      busy = false;
+      setButtonsDisabled(false);
+
+      const rank = RARITY_RANK[best.gift.rarity] ?? 0;
+      play("reveal", { rank });
+      haptic(rank >= 3 ? "success" : "light");
+
+      footer.querySelector("[data-batch-keep]")?.addEventListener("click", closeBatch);
+      footer.querySelector("[data-batch-sell]")?.addEventListener("click", async (event) => {
+        if (selling) return;
+        selling = true;
+        const sellBtn = event.currentTarget;
+        const keepBtn = footer.querySelector("[data-batch-keep]");
+        sellBtn.disabled = true;
+        if (keepBtn) keepBtn.disabled = true;
+        closeBtn.disabled = true;
+        let soldCount = 0;
+        let soldValue = 0;
+        let failed = 0;
+        let lastError = "";
+        for (const it of newItems) {
+          try {
+            const sold = await api.post("/inventory/sell", { item_id: it.id });
+            soldCount += 1;
+            soldValue += Number(sold.value_cents) || 0;
+            items = items.filter((entry) => entry.id !== it.id);
+          } catch (err) {
+            failed += 1;
+            lastError = err?.message || "ошибка";
+          }
+        }
+        selling = false;
+        if (disposed || closed) return;
+        renderInventory();
+        if (failed === 0) {
+          play("coin");
+          haptic("success");
+          toast(`Продано ${soldCount} ${plural(soldCount, "подарок", "подарка", "подарков")}: +${fmt(soldValue)}`, "success", 2200);
+        } else {
+          play("error");
+          toast(`Продано ${soldCount} из ${newItems.length}, остальные остались в инвентаре: ${lastError}`, "error", 2600);
+        }
+        closeBatch();
+      });
+    })();
   }
 
   function openCase(caseId) {
@@ -481,7 +832,7 @@ export async function render(root) {
   root.addEventListener("click", (event) => {
     const openBtn = event.target.closest("[data-open]");
     if (openBtn && root.contains(openBtn)) {
-      openCase(openBtn.dataset.open);
+      openCaseMenu(openBtn.dataset.open);
       return;
     }
     const sellBtn = event.target.closest("[data-sell]");
@@ -495,8 +846,18 @@ export async function render(root) {
     }
   });
 
+  root.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const card = event.target?.closest?.(".case-card[data-open]");
+    if (!card || !root.contains(card)) return;
+    if (event.target.closest("button, a, input, textarea, select")) return;
+    event.preventDefault();
+    openCaseMenu(card.dataset.open);
+  });
+
   const unsubscribe = onMe((me) => {
     if (balanceEl) balanceEl.textContent = fmt(me.balance_cents);
+    activePicker?.refresh();
   });
 
   renderInventory();
@@ -505,6 +866,7 @@ export async function render(root) {
   return () => {
     disposed = true;
     unsubscribe();
+    activePicker?.close();
     activeClose?.();
     art.destroy();
   };

@@ -95,11 +95,20 @@ async def _owned_rows(conn: Any, user_id: int, item_ids: list[int]) -> list[dict
     return rows
 
 
-async def open_case(user_id: int, case_id: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None, str | None]:
+MAX_CASE_BATCH = 10
+
+
+async def open_cases(
+    user_id: int, case_id: str, quantity: int = 1
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None, str | None]:
+    """Открывает 1–10 кейсов за одну транзакцию; баланс списывается общей суммой."""
+    if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity < 1 or quantity > MAX_CASE_BATCH:
+        return None, None, f"Можно открыть от 1 до {MAX_CASE_BATCH} кейсов за раз"
     case = gifts.CASES_BY_ID.get(case_id)
     if case is None:
         return None, None, "Кейс не найден"
     price = int(case["price_cents"])
+    total_cost = price * quantity
     now = time.time()
 
     async with db.tx() as conn:
@@ -107,48 +116,73 @@ async def open_case(user_id: int, case_id: str) -> tuple[dict[str, Any] | None, 
         if row is None:
             raise KeyError("user not found")
         row, _ = await economy.accrue_locked(conn, row, now)
-        if int(row["balance_cents"]) < price:
+        if int(row["balance_cents"]) < total_cost:
             return None, row, "Недостаточно средств"
 
-        gift_id = gifts.weighted_gift_id(case)
-        gift = _gift_of(gift_id)
-        cur = await conn.execute(
-            "INSERT INTO nft_items (user_id, gift_id, source, status, created_at) VALUES (?,?,?,?,?)",
-            (user_id, gift_id, case_id, "owned", now),
-        )
-        item_id = int(cur.lastrowid)
-        await cur.close()
+        items: list[dict[str, Any]] = []
+        public = gifts.public_case(case)
+        for _ in range(quantity):
+            gift_id = gifts.weighted_gift_id(case)
+            gift = _gift_of(gift_id)
+            cur = await conn.execute(
+                "INSERT INTO nft_items (user_id, gift_id, source, status, created_at) VALUES (?,?,?,?,?)",
+                (user_id, gift_id, case_id, "owned", now),
+            )
+            item_id = int(cur.lastrowid)
+            await cur.close()
+            items.append(
+                {
+                    "id": item_id,
+                    "gift": gift,
+                    "gift_id": gift_id,
+                    "source": case_id,
+                    "created_at": now,
+                }
+            )
 
         await conn.execute(
             "UPDATE users SET balance_cents = balance_cents - ?, total_wagered_cents = total_wagered_cents + ? WHERE id = ?",
-            (price, price, user_id),
+            (total_cost, total_cost, user_id),
         )
-        await economy.record_tx(
-            conn,
-            user_id,
-            "case_open",
-            -price,
-            {
-                "case": case_id,
-                "case_name": case["name"],
-                "gift_id": gift_id,
-                "gift_name": gift["name"],
-                "emoji": gift["emoji"],
-                "rarity": gift["rarity"],
-                "value_cents": int(gift["value_cents"]),
-                "item_id": item_id,
-            },
-        )
-        row["balance_cents"] = int(row["balance_cents"]) - price
-        row["total_wagered_cents"] = int(row["total_wagered_cents"]) + price
+        for item in items:
+            gift = item["gift"]
+            await economy.record_tx(
+                conn,
+                user_id,
+                "case_open",
+                -price,
+                {
+                    "case": case_id,
+                    "case_name": case["name"],
+                    "gift_id": item["gift_id"],
+                    "gift_name": gift["name"],
+                    "emoji": gift["emoji"],
+                    "rarity": gift["rarity"],
+                    "value_cents": int(gift["value_cents"]),
+                    "item_id": item["id"],
+                    "quantity": quantity,
+                },
+            )
+        row["balance_cents"] = int(row["balance_cents"]) - total_cost
+        row["total_wagered_cents"] = int(row["total_wagered_cents"]) + total_cost
 
-        item = {"id": item_id, "gift": gift, "gift_id": gift_id, "source": case_id, "created_at": now}
         result = {
-            "case": gifts.public_case(case),
-            "gift": gift,
-            "item": item,
+            "case": public,
+            "quantity": quantity,
+            "unit_price_cents": price,
+            "total_cost_cents": total_cost,
+            "total_value_cents": sum(int(item["gift"]["value_cents"]) for item in items),
+            "items": items,
+            "gifts": [item["gift"] for item in items],
+            # Совместимость с одиночным клиентом/тестами: первый подарок.
+            "gift": items[0]["gift"],
+            "item": items[0],
         }
         return result, row, None
+
+
+async def open_case(user_id: int, case_id: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None, str | None]:
+    return await open_cases(user_id, case_id, 1)
 
 
 async def sell_item(user_id: int, item_id: int) -> tuple[dict[str, Any] | None, dict[str, Any] | None, str | None]:

@@ -112,6 +112,26 @@ async def main() -> None:
         _, _, error = await nft.sell_item(USER, item["id"])
         check(error == "Предмет не найден в инвентаре", "повторная продажа отклоняется")
 
+        # --- пакетное открытие 1–10 кейсов
+        starter_price = int(gifts.CASES_BY_ID["starter"]["price_cents"])
+        before_batch = int(sold_row["balance_cents"])
+        batch, batch_row, batch_error = await nft.open_cases(USER, "starter", 10)
+        check(batch_error is None and batch is not None and batch_row is not None, "10 кейсов открываются одной операцией")
+        assert batch is not None and batch_row is not None
+        check(batch["quantity"] == 10 and len(batch["items"]) == 10 and len(batch["gifts"]) == 10, "пакет возвращает 10 предметов")
+        check(batch_row["balance_cents"] == before_batch - starter_price * 10, "за 10 кейсов списана общая стоимость")
+        check(batch["total_cost_cents"] == starter_price * 10, "total_cost_cents = цена * 10")
+        check(batch["total_value_cents"] == sum(it["gift"]["value_cents"] for it in batch["items"]), "стоимость дропа посчитана")
+        batch_inv = await inventory_ids(USER)
+        check(len(batch_inv) == 10 and {it["id"] for it in batch["items"]} == {it["id"] for it in batch_inv}, "все 10 предметов в инвентаре")
+        for it in batch["items"]:
+            sold_item, _, err = await nft.sell_item(USER, it["id"])
+            check(err is None and sold_item is not None, f"пакетный предмет {it['id']} продаётся")
+        check(not await inventory_ids(USER), "после продажи пакета инвентарь пуст")
+        for bad_qty in (0, 11, -1, True):
+            _, _, err = await nft.open_cases(USER, "starter", bad_qty)
+            check(err is not None and "от 1 до 10" in err, f"количество {bad_qty} отклоняется")
+
         # --- апгрейд: поражение (roll 0.999)
         result, _, error = await nft.open_case(USER, "starter")
         assert result is not None and error is None
