@@ -362,9 +362,6 @@ function assertBet(body) {
   if (!Number.isFinite(amount) || amount < DATA.config.min_bet_cents) {
     throw new EngineError("Минимальная ставка — $0.01", 400);
   }
-  if (amount > DATA.config.max_bet_cents) {
-    throw new EngineError("Максимальная ставка — $1000", 400);
-  }
   return amount;
 }
 
@@ -1044,7 +1041,6 @@ function playUpgrade(body) {
   const target = targetRaw;
   const cash = Math.trunc(Number(body?.cash_cents || 0));
   if (!Number.isFinite(cash) || cash < 0) throw new EngineError("Некорректная сумма", 400);
-  if (cash > DATA.config.max_bet_cents) throw new EngineError("Максимальная ставка — $1000", 400);
 
   const rawIds = Array.isArray(body?.item_ids) ? body.item_ids : [];
   const uniqueIds = [];

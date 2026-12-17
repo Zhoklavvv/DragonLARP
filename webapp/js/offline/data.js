@@ -8,7 +8,6 @@ export const DATA = {
   "bot_username":"dragonlarp_bot",
   "device_login":false,
   "min_bet_cents":1,
-  "max_bet_cents":100000,
   "start_balance_cents":12500,
   "currencies":[
    {
@@ -493,8 +492,7 @@ export const DATA = {
    "rtp":0.97
   },
   "limits":{
-   "min_bet_cents":1,
-   "max_bet_cents":100000
+   "min_bet_cents":1
   }
  },
  "cases":{

@@ -380,10 +380,8 @@ export function minBet() {
 }
 
 export function maxBet() {
-  return Math.min(
-    store.config?.max_bet_cents || 100_000,
-    store.me?.balance_cents || 0,
-  );
+  // Верхнего лимита ставки нет: максимум ограничен только балансом игрока.
+  return Math.max(0, Math.floor(Number(store.me?.balance_cents) || 0));
 }
 
 export function clampBet(cents) {

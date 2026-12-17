@@ -52,8 +52,7 @@ SECRET_KEY: str = os.getenv("SECRET_KEY", "").strip() or hashlib.sha256(
 USD_RUB_RATE: float = float(os.getenv("USD_RUB_RATE", "90"))
 START_BALANCE_CENTS: int = int(os.getenv("START_BALANCE_CENTS", "12500"))
 
-MIN_BET_CENTS: int = 1
-MAX_BET_CENTS: int = 100_000  # $1000
+MIN_BET_CENTS: int = 1  # верхнего лимита ставки нет: ограничен только балансом
 
 SESSION_TTL_SECONDS: int = int(os.getenv("SESSION_TTL_DAYS", "30")) * 24 * 3600
 INIT_DATA_MAX_AGE: int = 24 * 3600

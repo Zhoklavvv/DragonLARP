@@ -31,7 +31,6 @@ def build() -> dict:
             "bot_username": config.BOT_USERNAME,
             "device_login": False,
             "min_bet_cents": config.MIN_BET_CENTS,
-            "max_bet_cents": config.MAX_BET_CENTS,
             "start_balance_cents": config.START_BALANCE_CENTS,
             "currencies": [
                 {"id": "USD", "symbol": "$", "name": "Доллар США"},
@@ -61,7 +60,6 @@ def build() -> dict:
             },
             "limits": {
                 "min_bet_cents": config.MIN_BET_CENTS,
-                "max_bet_cents": config.MAX_BET_CENTS,
             },
         },
         "cases": {

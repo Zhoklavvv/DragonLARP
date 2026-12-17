@@ -54,7 +54,7 @@ class UpgradeIn(BaseModel):
 
 
 class BetIn(BaseModel):
-    amount_cents: int = Field(ge=config.MIN_BET_CENTS, le=config.MAX_BET_CENTS)
+    amount_cents: int = Field(ge=config.MIN_BET_CENTS)
 
 
 class SpinIn(BetIn):
@@ -124,7 +124,7 @@ class SellItemIn(BaseModel):
 
 class UpgradePlayIn(BaseModel):
     item_ids: list[int] = Field(default_factory=list, max_length=nft.MAX_UPGRADE_ITEMS)
-    cash_cents: int = Field(default=0, ge=0, le=config.MAX_BET_CENTS)
+    cash_cents: int = Field(default=0, ge=0)
     target_gift_id: str = Field(min_length=1, max_length=32)
 
 
@@ -144,7 +144,6 @@ async def get_config() -> dict[str, Any]:
         "bot_username": config.BOT_USERNAME,
         "device_login": True,
         "min_bet_cents": config.MIN_BET_CENTS,
-        "max_bet_cents": config.MAX_BET_CENTS,
         "start_balance_cents": config.START_BALANCE_CENTS,
         "currencies": [
             {"id": "USD", "symbol": "$", "name": "Доллар США"},
@@ -311,7 +310,6 @@ async def games_catalog() -> dict[str, Any]:
         },
         "limits": {
             "min_bet_cents": config.MIN_BET_CENTS,
-            "max_bet_cents": config.MAX_BET_CENTS,
         },
     }
 
