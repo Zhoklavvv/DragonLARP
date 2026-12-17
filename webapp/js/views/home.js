@@ -1,8 +1,8 @@
 /* Главная страница: баннер, слоты, Dragon Games. */
 
-import { fmt, store } from "../api.js?v=20261217d";
-import { GAME_CARDS, gameCard, slotCard } from "../components.js?v=20261217d";
-import { icon } from "../ui.js?v=20261217d";
+import { fmt, store } from "../api.js?v=20261217e";
+import { GAME_CARDS, gameCard, slotCard } from "../components.js?v=20261217e";
+import { icon } from "../ui.js?v=20261217e";
 
 const SLIDES = [
   {

@@ -1,10 +1,10 @@
 /* NFT-кейсы: каталог, открытие CS2-лентой в отдельном окне, инвентарь. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217d";
-import { createGiftArtHydrator, giftArtHtml, giftPoster } from "../giftart.js?v=20261217d";
-import { play } from "../sound.js?v=20261217d";
-import storage from "../storage.js?v=20261217d";
-import { escapeHtml, icon, openModal, sleep, toast } from "../ui.js?v=20261217d";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217e";
+import { createGiftArtHydrator, giftArtHtml, giftPoster } from "../giftart.js?v=20261217e";
+import { play } from "../sound.js?v=20261217e";
+import storage from "../storage.js?v=20261217e";
+import { escapeHtml, icon, openModal, sleep, toast } from "../ui.js?v=20261217e";
 
 const RARITY_RANK = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 const REEL_CARDS = 56;
@@ -96,6 +96,102 @@ function reelCard(gift, poster, isWinner) {
       <b class="reel-card-name">${escapeHtml(gift.name)}</b>
       <small class="reel-card-value">${fmt(gift.value_cents)}</small>
     </div>`;
+}
+
+/* Общая лента прокрутки: используется и в окне открытия, и прямо в меню кейса. */
+async function spinReel(stage, { drops, posterMap, winner, duration = REEL_DURATION, hydrate, onCancel, shouldAbort }) {
+  const cards = [];
+  for (let i = 0; i < REEL_CARDS; i += 1) {
+    const gift = i === REEL_WIN_INDEX ? winner : pickDrop(drops).gift;
+    cards.push(reelCard(gift, posterMap.get(gift.id) || "", i === REEL_WIN_INDEX));
+  }
+  stage.innerHTML = `
+    <div class="case-reel-viewport" id="caseReelViewport">
+      <div class="case-reel-marker" aria-hidden="true"></div>
+      <div class="case-reel-track" id="caseReelTrack">${cards.join("")}</div>
+      <div class="case-reel-fade left" aria-hidden="true"></div>
+      <div class="case-reel-fade right" aria-hidden="true"></div>
+    </div>
+    <p class="case-reel-hint" id="caseReelHint">Лента замедляется и остановится на выигрыше…</p>`;
+  hydrate?.();
+  await nextFrame();
+  await nextFrame();
+  if (shouldAbort?.()) return false;
+
+  const viewport = stage.querySelector("#caseReelViewport");
+  const track = stage.querySelector("#caseReelTrack");
+  const hint = stage.querySelector("#caseReelHint");
+  const winnerCard = track?.querySelector("[data-winner-card]");
+  const firstCard = track?.firstElementChild;
+  if (!viewport || !track || !hint || !winnerCard || !firstCard) return false;
+
+  const styles = getComputedStyle(track);
+  const gap = parseFloat(styles.columnGap || styles.gap) || 0;
+  const cardWidth = firstCard.getBoundingClientRect().width;
+  const step = cardWidth + gap;
+  const viewportRect = viewport.getBoundingClientRect();
+  const centerX = viewportRect.left + viewportRect.width / 2;
+  const targetX = viewport.clientWidth / 2 - (REEL_WIN_INDEX * step + cardWidth / 2);
+
+  track.style.transition = "none";
+  track.style.transform = "translate3d(0px,0,0)";
+  void track.offsetWidth;
+
+  let stopped = false;
+  let raf = 0;
+  let lastIndex = -1;
+  let lastTickAt = 0;
+  const tick = () => {
+    if (stopped) return;
+    const left = track.getBoundingClientRect().left;
+    const idx = Math.floor((centerX - left) / step);
+    const tickAt = performance.now();
+    if (idx !== lastIndex && tickAt - lastTickAt >= 70) {
+      lastIndex = idx;
+      lastTickAt = tickAt;
+      play("reel");
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+
+  let resolveCancel = null;
+  const spinDone = new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(fallback);
+      track.removeEventListener("transitionend", onEnd);
+      resolve();
+    };
+    const onEnd = (event) => {
+      if (event.target === track && event.propertyName === "transform") finish();
+    };
+    const fallback = setTimeout(finish, duration + 400);
+    track.addEventListener("transitionend", onEnd);
+    resolveCancel = finish;
+  });
+  onCancel?.(() => {
+    stopped = true;
+    cancelAnimationFrame(raf);
+    resolveCancel?.();
+  });
+
+  track.style.willChange = "transform";
+  track.style.transition = `transform ${duration}ms cubic-bezier(0.08, 0.7, 0.05, 1)`;
+  requestAnimationFrame(() => {
+    track.style.transform = `translate3d(${targetX.toFixed(2)}px,0,0)`;
+  });
+
+  await spinDone;
+  stopped = true;
+  cancelAnimationFrame(raf);
+  track.style.willChange = "auto";
+  viewport.classList.add("is-done");
+  winnerCard.classList.add("is-win");
+  hint.textContent = "Лента остановилась!";
+  return true;
 }
 
 export async function render(root) {
@@ -308,8 +404,11 @@ export async function render(root) {
     const openBtn = overlay.querySelector("#pickerOpenBtn");
     const openLabel = overlay.querySelector("#pickerOpenLabel");
     let closed = false;
+    let spinning = false;
+    let cancelSpin = null;
 
     function refresh() {
+      if (spinning) return;
       const balance = Math.max(0, Math.floor(Number(store.me?.balance_cents) || 0));
       const total = box.price_cents * quantity;
       qtyLabel.textContent = String(quantity);
@@ -341,21 +440,25 @@ export async function render(root) {
     const close = () => {
       if (closed) return;
       closed = true;
+      cancelSpin?.();
       document.removeEventListener("keydown", onKey);
       pickerArt.destroy();
       modal.close();
       if (activePicker === picker) activePicker = null;
     };
     const onKey = (event) => {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape" && !spinning) close();
     };
     const picker = { close, refresh };
     activePicker = picker;
     document.addEventListener("keydown", onKey);
     overlay.addEventListener("click", (event) => {
-      if (event.target === overlay) close();
+      if (event.target === overlay && !spinning) close();
     });
-    overlay.querySelector("[data-picker-close]")?.addEventListener("click", close);
+    const closeBtn = overlay.querySelector("[data-picker-close]");
+    closeBtn?.addEventListener("click", () => {
+      if (!spinning) close();
+    });
     overlay.querySelectorAll("[data-qty-step]").forEach((btn) => {
       btn.addEventListener("click", () => setQty(quantity + Number(btn.dataset.qtyStep)));
     });
@@ -381,12 +484,229 @@ export async function render(root) {
       }
     });
     openBtn.addEventListener("click", () => {
-      if (openBtn.disabled || busy) return;
+      if (openBtn.disabled || busy || spinning) return;
       const chosen = quantity;
-      close();
-      if (chosen === 1) openCase(caseId);
-      else openBatchCases(box, chosen);
+      spinning = true;
+      runPickerOpen(chosen);
     });
+
+    /* Прокрутка и результат показываются в самом меню, без открытия второго окна. */
+    async function runPickerOpen(chosen) {
+      busy = true;
+      setButtonsDisabled(true);
+      if (closeBtn) closeBtn.disabled = true;
+      play("caseOpen");
+      haptic("light");
+
+      const body = overlay.querySelector(".case-picker-body");
+      const listWrap = overlay.querySelector(".case-picker-list-wrap");
+      const side = overlay.querySelector(".case-picker-side");
+      if (listWrap) listWrap.hidden = true;
+      if (side) side.hidden = true;
+      const stage = document.createElement("div");
+      stage.className = "case-stage case-picker-stage";
+      stage.innerHTML = `<div class="case-stage-loading"><span class="spinner"></span><p>${chosen === 1 ? "Достаём подарок из кейса…" : `Открываем ${chosen} ${plural(chosen, "кейс", "кейса", "кейсов")}…`}</p></div>`;
+      const resultHost = document.createElement("div");
+      resultHost.className = "case-result-host";
+      body.append(stage, resultHost);
+
+      const fail = (message) => {
+        if (closed || disposed) return;
+        stage.innerHTML = `
+          <div class="case-stage-error">
+            <div class="case-stage-emoji">😿</div>
+            <p>${escapeHtml(message || "Не удалось открыть кейс")}</p>
+            <button class="btn btn-primary" type="button" data-picker-retry-close>Закрыть</button>
+          </div>`;
+        resultHost.innerHTML = "";
+        pickerArt.hydrate(stage);
+        stage.querySelector("[data-picker-retry-close]")?.addEventListener("click", close);
+        play("error");
+        haptic("error");
+        spinning = false;
+        busy = false;
+        if (closeBtn) closeBtn.disabled = false;
+        setButtonsDisabled(false);
+      };
+
+      const drops = box.drops || [];
+      let posters = [];
+      try {
+        posters = await Promise.all(drops.map((d) => giftPoster(d.gift).catch(() => "")));
+      } catch {
+        posters = [];
+      }
+      const posterMap = new Map();
+      drops.forEach((d, idx) => posterMap.set(d.gift.id, posters[idx] || ""));
+
+      let res;
+      try {
+        res = await api.post("/cases/open", { case_id: box.id, quantity: chosen });
+      } catch (err) {
+        if (!disposed) setButtonsDisabled(false);
+        fail(err?.message);
+        return;
+      }
+
+      const newItems = Array.isArray(res.items) ? res.items.slice() : res.item ? [res.item] : [];
+      items = [...newItems.slice().reverse(), ...items];
+      if (closed || disposed) {
+        if (!disposed) renderInventory();
+        busy = false;
+        if (!disposed) setButtonsDisabled(false);
+        return;
+      }
+      if (!newItems.length) {
+        fail("Не удалось получить результаты открытия");
+        return;
+      }
+      renderInventory();
+
+      const best = newItems.reduce((a, b) => (b.gift.value_cents > a.gift.value_cents ? b : a), newItems[0]);
+      const spun = await spinReel(stage, {
+        drops,
+        posterMap,
+        winner: best.gift,
+        duration: chosen === 1 ? REEL_DURATION : Math.min(REEL_DURATION, 2200 + chosen * 180),
+        hydrate: () => pickerArt.hydrate(stage),
+        onCancel: (cancel) => {
+          cancelSpin = cancel;
+        },
+        shouldAbort: () => closed || disposed,
+      });
+      if (!spun) {
+        if (!closed && !disposed) fail("Не удалось построить ленту кейса");
+        return;
+      }
+      if (closed || disposed) return;
+
+      const rank = RARITY_RANK[best.gift.rarity] ?? 0;
+      play("reveal", { rank });
+      haptic(rank >= 3 ? "success" : "light");
+      await sleep(chosen === 1 ? 620 : 360);
+      if (closed || disposed) return;
+
+      if (chosen === 1) {
+        const winner = best.gift;
+        resultHost.innerHTML = `
+          <div class="case-result rarity-${winner.rarity}">
+            <div class="case-result-art">${giftArtHtml(winner, { live: true, label: winner.name })}</div>
+            <div class="case-result-body">
+              <span class="case-result-kicker">${escapeHtml(winner.rarity_label)} · ${escapeHtml(winner.rarity_ru)}</span>
+              <h3>${escapeHtml(winner.name)}</h3>
+              <p>${escapeHtml(winner.collection)} · уже в инвентаре</p>
+              <div class="case-result-value">${fmt(winner.value_cents)} <small>игровая оценка</small></div>
+              <p class="case-result-market">${icon("spark", 12)} Средняя цена: ${escapeHtml(marketText(winner))}</p>
+              <div class="case-result-actions">
+                <button class="btn btn-ghost" type="button" data-reveal="sell">${icon("coin", 15)} Продать за ${fmt(winner.value_cents)}</button>
+                <button class="btn btn-primary" type="button" data-reveal="upgrade">${icon("upgrade", 15)} В NFT-апгрейд</button>
+                <button class="btn btn-ghost" type="button" data-reveal="keep">Забрать</button>
+              </div>
+            </div>
+          </div>`;
+        pickerArt.hydrate(resultHost);
+        resultHost.querySelector("[data-reveal='keep']")?.addEventListener("click", close);
+        resultHost.querySelector("[data-reveal='upgrade']")?.addEventListener("click", () => {
+          const itemId = best.id;
+          close();
+          goUpgrade(itemId);
+        });
+        resultHost.querySelector("[data-reveal='sell']")?.addEventListener("click", async (event) => {
+          const button = event.currentTarget;
+          resultHost.querySelectorAll("[data-reveal]").forEach((b) => {
+            b.disabled = true;
+          });
+          try {
+            const sold = await api.post("/inventory/sell", { item_id: best.id });
+            items = items.filter((item) => item.id !== best.id);
+            renderInventory();
+            close();
+            play("coin");
+            haptic("success");
+            toast(`Подарок продан: +${fmt(sold.value_cents)}`, "success", 2000);
+          } catch (err) {
+            resultHost.querySelectorAll("[data-reveal]").forEach((b) => {
+              b.disabled = false;
+            });
+            button.disabled = false;
+            play("error");
+            toast(err.message, "error");
+          }
+        });
+      } else {
+        const totalValue = newItems.reduce((sum, it) => sum + it.gift.value_cents, 0);
+        stage.innerHTML = `
+          <div class="case-batch-summary">
+            <div><span>Открыто</span><b>${newItems.length} ${plural(newItems.length, "кейс", "кейса", "кейсов")}</b></div>
+            <div><span>Стоимость дропа</span><b>${fmt(totalValue)}</b></div>
+            <div><span>Лучший подарок</span><b>${escapeHtml(best.gift.name)} · ${fmt(best.gift.value_cents)}</b></div>
+          </div>
+          <div class="case-batch-grid">
+            ${newItems
+              .map((it, idx) => {
+                const g = it.gift;
+                return `<article class="case-batch-card rarity-${g.rarity}" style="--i:${idx}">
+                  <span class="case-batch-rarity">${escapeHtml(g.rarity_ru)}</span>
+                  <div class="case-batch-art">${giftArtHtml(g, { live: true, label: g.name })}</div>
+                  <b class="case-batch-name">${escapeHtml(g.name)}</b>
+                  <small class="case-batch-value">${fmt(g.value_cents)}</small>
+                </article>`;
+              })
+              .join("")}
+          </div>`;
+        pickerArt.hydrate(stage);
+        resultHost.innerHTML = `
+          <div class="case-batch-total">Получено ${newItems.length} ${plural(newItems.length, "подарок", "подарка", "подарков")} на <b>${fmt(totalValue)}</b> · списано <b>${fmt(res.total_cost_cents ?? box.price_cents * chosen)}</b></div>
+          <div class="case-batch-actions">
+            <button class="btn btn-ghost" type="button" data-batch-sell>${icon("coin", 15)} Продать всё · +${fmt(totalValue)}</button>
+            <button class="btn btn-primary" type="button" data-batch-keep>Забрать всё</button>
+          </div>`;
+        resultHost.querySelector("[data-batch-keep]")?.addEventListener("click", close);
+        let selling = false;
+        resultHost.querySelector("[data-batch-sell]")?.addEventListener("click", async (event) => {
+          if (selling) return;
+          selling = true;
+          const sellBtn = event.currentTarget;
+          const keepBtn = resultHost.querySelector("[data-batch-keep]");
+          sellBtn.disabled = true;
+          if (keepBtn) keepBtn.disabled = true;
+          if (closeBtn) closeBtn.disabled = true;
+          let soldCount = 0;
+          let soldValue = 0;
+          let failed = 0;
+          let lastError = "";
+          for (const it of newItems) {
+            try {
+              const sold = await api.post("/inventory/sell", { item_id: it.id });
+              soldCount += 1;
+              soldValue += Number(sold.value_cents) || 0;
+              items = items.filter((entry) => entry.id !== it.id);
+            } catch (err) {
+              failed += 1;
+              lastError = err?.message || "ошибка";
+            }
+          }
+          selling = false;
+          if (disposed || closed) return;
+          renderInventory();
+          if (failed === 0) {
+            play("coin");
+            haptic("success");
+            toast(`Продано ${soldCount} ${plural(soldCount, "подарок", "подарка", "подарков")}: +${fmt(soldValue)}`, "success", 2200);
+          } else {
+            play("error");
+            toast(`Продано ${soldCount} из ${newItems.length}, остальные остались в инвентаре: ${lastError}`, "error", 2600);
+          }
+          close();
+        });
+      }
+
+      spinning = false;
+      busy = false;
+      if (closeBtn) closeBtn.disabled = false;
+      setButtonsDisabled(false);
+    }
+
     refresh();
   }
 
@@ -666,106 +986,25 @@ export async function render(root) {
       drops.forEach((d, idx) => posterMap.set(d.gift.id, posters[idx] || ""));
 
       const winner = res.gift;
-      const cards = [];
-      for (let i = 0; i < REEL_CARDS; i += 1) {
-        const gift = i === REEL_WIN_INDEX ? winner : pickDrop(drops).gift;
-        cards.push(reelCard(gift, posterMap.get(gift.id) || "", i === REEL_WIN_INDEX));
-      }
-
-      stage.innerHTML = `
-        <div class="case-reel-viewport" id="caseReelViewport">
-          <div class="case-reel-marker" aria-hidden="true"></div>
-          <div class="case-reel-track" id="caseReelTrack">${cards.join("")}</div>
-          <div class="case-reel-fade left" aria-hidden="true"></div>
-          <div class="case-reel-fade right" aria-hidden="true"></div>
-        </div>
-        <p class="case-reel-hint" id="caseReelHint">Лента замедляется и остановится на выигрыше…</p>`;
-
-      const viewport = stage.querySelector("#caseReelViewport");
-      const track = stage.querySelector("#caseReelTrack");
-      const hint = stage.querySelector("#caseReelHint");
-      const winnerCard = track.querySelector("[data-winner-card]");
-
-      await nextFrame();
-      await nextFrame();
-      if (closed || disposed) return;
-
-      const firstCard = track.firstElementChild;
-      if (!firstCard) {
-        fail("Не удалось построить ленту кейса");
-        busy = false;
-        setButtonsDisabled(false);
+      const spun = await spinReel(stage, {
+        drops,
+        posterMap,
+        winner,
+        hydrate: () => modalArt.hydrate(stage),
+        onCancel: (cancel) => {
+          cancelSpin = cancel;
+        },
+        shouldAbort: () => closed || disposed,
+      });
+      if (!spun) {
+        if (!closed && !disposed) {
+          fail("Не удалось построить ленту кейса");
+          busy = false;
+          setButtonsDisabled(false);
+        }
         return;
       }
-      const styles = getComputedStyle(track);
-      const gap = parseFloat(styles.columnGap || styles.gap) || 0;
-      const cardWidth = firstCard.getBoundingClientRect().width;
-      const step = cardWidth + gap;
-      const viewportRect = viewport.getBoundingClientRect();
-      const centerX = viewportRect.left + viewportRect.width / 2;
-      const localCenter = viewport.clientWidth / 2;
-      const targetX = localCenter - (REEL_WIN_INDEX * step + cardWidth / 2);
-
-      track.style.transition = "none";
-      track.style.transform = "translate3d(0px,0,0)";
-      void track.offsetWidth;
-
-      let stopped = false;
-      let raf = 0;
-      let lastIndex = -1;
-      let lastTickAt = 0;
-      let resolveCancel = null;
-      const tick = () => {
-        if (stopped) return;
-        const left = track.getBoundingClientRect().left;
-        const idx = Math.floor((centerX - left) / step);
-        const now = performance.now();
-        if (idx !== lastIndex && now - lastTickAt >= 70) {
-          lastIndex = idx;
-          lastTickAt = now;
-          play("reel");
-        }
-        raf = requestAnimationFrame(tick);
-      };
-      raf = requestAnimationFrame(tick);
-
-      const spinDone = new Promise((resolve) => {
-        let done = false;
-        const finish = () => {
-          if (done) return;
-          done = true;
-          clearTimeout(fallback);
-          track.removeEventListener("transitionend", onEnd);
-          resolve();
-        };
-        const onEnd = (event) => {
-          if (event.target === track && event.propertyName === "transform") finish();
-        };
-        const fallback = setTimeout(finish, REEL_DURATION + 400);
-        track.addEventListener("transitionend", onEnd);
-        resolveCancel = finish;
-      });
-      cancelSpin = () => {
-        stopped = true;
-        cancelAnimationFrame(raf);
-        resolveCancel?.();
-      };
-
-      track.style.willChange = "transform";
-      track.style.transition = `transform ${REEL_DURATION}ms cubic-bezier(0.08, 0.7, 0.05, 1)`;
-      requestAnimationFrame(() => {
-        track.style.transform = `translate3d(${targetX.toFixed(2)}px,0,0)`;
-      });
-
-      await spinDone;
-      stopped = true;
-      cancelAnimationFrame(raf);
       if (closed || disposed) return;
-
-      track.style.willChange = "auto";
-      viewport.classList.add("is-done");
-      winnerCard?.classList.add("is-win");
-      hint.textContent = "Лента остановилась!";
 
       const rank = RARITY_RANK[winner.rarity] ?? 0;
       items = [res.item, ...items];

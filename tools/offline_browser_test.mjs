@@ -520,10 +520,15 @@ const pickerUi = await evaluate(`(async () => {
   document.querySelector('[data-qty-set="2"]').click();
   const label2 = document.querySelector("#pickerOpenLabel").textContent.trim();
   document.querySelector("#pickerOpenBtn").click();
+  const reelInPicker = await waitFor(() => Boolean(document.querySelector(".modal-case-picker .case-reel-viewport")));
+  const listHidden =
+    document.querySelector(".case-picker-list-wrap")?.hidden === true &&
+    document.querySelector(".case-picker-side")?.hidden === true;
   const batchShown = await waitFor(
     () => document.querySelectorAll(".case-batch-card").length === 2 && document.querySelector(".case-batch-actions"),
   );
   const cards = document.querySelectorAll(".case-batch-card").length;
+  const cardsInPicker = Boolean(document.querySelector(".modal-case-picker .case-batch-card"));
   const hasSell = Boolean(document.querySelector("[data-batch-sell]"));
   const hasKeep = Boolean(document.querySelector("[data-batch-keep]"));
   document.querySelector("[data-batch-keep]")?.click();
@@ -531,8 +536,8 @@ const pickerUi = await evaluate(`(async () => {
   return {
     pickerShown, rowCount: rows.length, names, chances,
     qtyAfterPlus, qtyAfterPreset, label10, total10, disabledAt10, clamped, label2,
-    batchShown, cards, hasSell, hasKeep,
-    modalClosed: !document.querySelector(".modal-case-batch"),
+    reelInPicker, listHidden, batchShown, cards, cardsInPicker, hasSell, hasKeep,
+    modalClosed: !document.querySelector(".modal-case-picker"),
   };
 })()`);
 if (pickerUi.error) fail(`NFT-меню: ${pickerUi.error}`);
@@ -542,13 +547,48 @@ if (pickerUi.qtyAfterPlus !== "2") fail(`NFT-меню: + дал ${pickerUi.qtyAf
 if (pickerUi.qtyAfterPreset !== "10") fail(`NFT-меню: пресет 10 дал ${pickerUi.qtyAfterPreset}`);
 if (!pickerUi.label10.includes("10 кейсов") || pickerUi.disabledAt10) fail(`NFT-меню: на 10 кейсов кнопка/подпись <${pickerUi.label10}>, disabled=${pickerUi.disabledAt10}`);
 if (pickerUi.clamped !== "10") fail(`NFT-меню: ввод 99 ограничился значением ${pickerUi.clamped}`);
+if (!pickerUi.reelInPicker || !pickerUi.listHidden) fail("NFT-меню: список не скрылся или лента не появилась в меню");
 if (!pickerUi.batchShown || pickerUi.cards !== 2) fail(`NFT-меню: пакетное открытие показало ${pickerUi.cards} карточек`);
+if (!pickerUi.cardsInPicker) fail("NFT-меню: результаты пакета показаны вне меню кейса");
 if (!pickerUi.hasSell || !pickerUi.hasKeep) fail("NFT-меню: нет кнопок продажи/забора пакета");
+if (!pickerUi.modalClosed) fail("NFT-меню: окно не закрылось после «Забрать всё»");
 console.log(
   `NFT-меню: подарков ${pickerUi.rowCount}, шанс первого <${pickerUi.chances[0]}>, ` +
     `qty 2 → <${pickerUi.label2}>, 10 → <${pickerUi.label10}> (${pickerUi.total10}); ` +
-    `пакет: карточек ${pickerUi.cards}, закрыто ${pickerUi.modalClosed}`,
+    `лента в меню ${pickerUi.reelInPicker}, список скрыт ${pickerUi.listHidden}; ` +
+    `пакет: карточек ${pickerUi.cards} в меню, закрыто ${pickerUi.modalClosed}`,
 );
+
+/* Одиночное открытие: лента и результат тоже показываются в том же меню. */
+const singleUi = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const waitFor = async (fn, ms = 14000) => {
+    const start = Date.now();
+    while (!fn()) {
+      if (Date.now() - start > ms) return false;
+      await sleep(70);
+    }
+    return true;
+  };
+  document.querySelector('.case-card[data-open="starter"]')?.click();
+  await sleep(300);
+  document.querySelector("#pickerOpenBtn")?.click();
+  const reel = await waitFor(() => Boolean(document.querySelector(".modal-case-picker .case-reel-viewport")));
+  const loadingGone = !document.querySelector(".case-picker-stage .case-stage-loading");
+  const result = await waitFor(() => Boolean(document.querySelector(".modal-case-picker .case-result")));
+  const listHidden = document.querySelector(".case-picker-list-wrap")?.hidden === true;
+  const singleModal = !document.querySelector(".modal-case:not(.modal-case-picker)");
+  const hasActions = Boolean(document.querySelector("[data-reveal='sell']") && document.querySelector("[data-reveal='keep']"));
+  document.querySelector("[data-reveal='keep']")?.click();
+  await sleep(260);
+  return { reel, loadingGone, result, listHidden, singleModal, hasActions,
+    closed: !document.querySelector(".modal-case-picker") };
+})()`);
+if (!singleUi.reel || !singleUi.loadingGone) fail("NFT-меню: одиночная прокрутка не заменила список");
+if (!singleUi.result || !singleUi.hasActions) fail("NFT-меню: результат одиночного открытия не появился в меню");
+if (!singleUi.listHidden || !singleUi.singleModal) fail("NFT-меню: открылось второе окно вместо прокрутки в меню");
+if (!singleUi.closed) fail("NFT-меню: меню не закрылось после «Забрать»");
+console.log(`NFT-меню: одиночная лента → результат в том же окне, закрыто ${singleUi.closed}`);
 
 /* Скриншоты меню кейса и результата пакетного открытия для визуальной проверки вёрстки. */
 await evaluate(`(async () => {
@@ -580,6 +620,33 @@ if (batchShotState.cards !== 2) fail(`NFT-меню: для скриншота п
 await saveShot(path.resolve(path.dirname(SHOT), "offline-case-batch.png"));
 await evaluate(`(async () => {
   document.querySelector("[data-batch-keep]")?.click();
+  await new Promise((r) => setTimeout(r, 300));
+})()`);
+
+/* Скриншоты ленты прокрутки и результата прямо в меню кейса. */
+const reelShotState = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  document.querySelector('.case-card[data-open="starter"]')?.click();
+  await sleep(350);
+  document.querySelector("#pickerOpenBtn")?.click();
+  const start = Date.now();
+  while (!document.querySelector(".modal-case-picker .case-reel-viewport") && Date.now() - start < 8000) await sleep(80);
+  await sleep(1400);
+  return { reel: Boolean(document.querySelector(".modal-case-picker .case-reel-viewport")) };
+})()`);
+if (!reelShotState.reel) fail("NFT-меню: лента для скриншота не появилась");
+await saveShot(path.resolve(path.dirname(SHOT), "offline-case-picker-reel.png"));
+const resultShotState = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const start = Date.now();
+  while (!document.querySelector(".modal-case-picker .case-result") && Date.now() - start < 12000) await sleep(80);
+  await sleep(450);
+  return { result: Boolean(document.querySelector(".modal-case-picker .case-result")) };
+})()`);
+if (!resultShotState.result) fail("NFT-меню: результат для скриншота не появился");
+await saveShot(path.resolve(path.dirname(SHOT), "offline-case-picker-result.png"));
+await evaluate(`(async () => {
+  document.querySelector("[data-reveal='keep']")?.click();
   await new Promise((r) => setTimeout(r, 300));
 })()`);
 

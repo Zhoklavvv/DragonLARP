@@ -413,6 +413,13 @@
 .case-picker-open-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 13px 26px rgba(255, 152, 0, 0.36); }
 .case-picker-open-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
 
+/* Прокрутка прямо в меню кейса: список скрывается, лента и результат занимают всю ширину. */
+.case-picker [hidden] { display: none !important; }
+.case-picker-body > .case-picker-stage,
+.case-picker-body > .case-result-host { grid-column: 1 / -1; }
+.case-picker-stage { min-height: 286px; }
+.case-picker-stage .case-reel-viewport { height: 212px; }
+
 .nft-inv-card { margin-bottom: 16px; }
 .nft-inv-card .card-head { flex-wrap: wrap; gap: 8px; }
 .nft-inv-card .nft-items { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
@@ -1368,6 +1375,9 @@
   .case-pick-value { font-size: 10px; }
   .case-picker-list-wrap,
   .case-picker-side { padding: 10px; border-radius: 14px; }
+  .case-picker-stage { min-height: 240px; }
+  .case-picker-stage .case-reel-viewport { height: 180px; }
+  .case-picker-stage .reel-card { flex-basis: 112px; }
   .case-batch-stage { padding: 9px; }
   .case-batch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .case-batch-art { height: 62px; }

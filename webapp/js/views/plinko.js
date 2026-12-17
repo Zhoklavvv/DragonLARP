@@ -1,9 +1,9 @@
 /* Plinko: канвас, физика по заранее известному пути, таблицы множителей. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217d";
-import { BetControl } from "../components.js?v=20261217d";
-import { play } from "../sound.js?v=20261217d";
-import { escapeHtml, icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217d";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217e";
+import { BetControl } from "../components.js?v=20261217e";
+import { play } from "../sound.js?v=20261217e";
+import { escapeHtml, icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217e";
 
 const ROW_OPTIONS = [8, 10, 12, 14, 16];
 const RISK_LABELS = { low: "Низкий", medium: "Средний", high: "Высокий" };
