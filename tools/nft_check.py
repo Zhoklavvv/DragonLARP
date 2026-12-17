@@ -56,8 +56,8 @@ async def inventory_ids(user_id: int) -> list[dict]:
 
 
 def check_case_rtp() -> None:
-    check(len(gifts.GIFTS) == 15, "в каталоге 15 подарков")
-    check(len(gifts.CASES) == 4, "в каталоге 4 кейса")
+    check(len(gifts.GIFTS) == 25, "в каталоге 25 подарков")
+    check(len(gifts.CASES) == 7, "в каталоге 7 кейсов")
     for gift in gifts.GIFTS:
         meta = gifts.public_gift(gift)
         check(meta["value_cents"] > 0, f"{gift['id']}: игровая цена положительная")

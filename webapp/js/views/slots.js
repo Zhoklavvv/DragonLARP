@@ -1,8 +1,8 @@
 /* Каталог слотов. */
 
-import { store } from "../api.js?v=20261217f";
-import { slotCard } from "../components.js?v=20261217f";
-import { escapeHtml, icon } from "../ui.js?v=20261217f";
+import { store } from "../api.js?v=20261217g";
+import { slotCard } from "../components.js?v=20261217g";
+import { escapeHtml, icon } from "../ui.js?v=20261217g";
 
 export async function render(root) {
   const slots = store.games?.slots || [];

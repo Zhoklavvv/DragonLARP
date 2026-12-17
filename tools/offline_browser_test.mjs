@@ -332,6 +332,27 @@ for (const route of report.routes) {
   if (status === "FAIL") fail(`экран #/${route.route} пустой`);
 }
 
+/* Новые кейсы и подарки должны быть доступны и в кейсах, и в апгрейде. */
+const catalogCheck = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  location.hash = "#/cases";
+  await sleep(500);
+  const cases = Array.from(document.querySelectorAll(".case-card[data-open]")).map((el) => el.dataset.open);
+  location.hash = "#/upgrade";
+  await sleep(500);
+  const targets = Array.from(document.querySelectorAll("[data-target]")).map((el) => el.dataset.target);
+  location.hash = "#/home";
+  await sleep(200);
+  return { cases, targets };
+})()`);
+for (const id of ["sweet", "craft", "premium"]) {
+  if (!catalogCheck.cases.includes(id)) fail(`кейс ${id} отсутствует в каталоге`);
+}
+for (const id of ["hypnolollipop", "artisanbrick", "preciouspeach"]) {
+  if (!catalogCheck.targets.includes(id)) fail(`подарок ${id} недоступен как цель апгрейда`);
+}
+console.log(`Каталог: кейсов ${catalogCheck.cases.length}, целей апгрейда ${catalogCheck.targets.length}`);
+
 for (const action of report.actions) {
   console.log(
     `  ${action.ok ? "ok" : "FAIL"}  ${action.label.padEnd(16)} ${

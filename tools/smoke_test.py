@@ -295,8 +295,8 @@ def main() -> None:
     # --- NFT-кейсы, инвентарь и апгрейд-рулетка
     catalog_nft = call("GET", "/cases")
     cases = catalog_nft["cases"]
-    assert len(cases) == 4, len(cases)
-    assert len(catalog_nft["gifts"]) == 15, len(catalog_nft["gifts"])
+    assert len(cases) == 7, len(cases)
+    assert len(catalog_nft["gifts"]) == 25, len(catalog_nft["gifts"])
     for gift in catalog_nft["gifts"]:
         assert gift["animation"].startswith("/assets/gifts/"), gift["id"]
         assert gift["market_avg_ton"] > 0 and gift["market_avg_usd_cents"] > 0, gift["id"]

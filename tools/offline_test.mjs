@@ -314,8 +314,8 @@ engine.resetProgress();
 call("POST", "/clicker/tap", { taps: 100 });
 
 const catalog = call("GET", "/cases");
-eq(catalog.cases.length, 4, "четыре кейса");
-eq(catalog.gifts.length, 15, "пятнадцать подарков");
+eq(catalog.cases.length, 7, "семь кейсов");
+eq(catalog.gifts.length, 25, "двадцать пять подарков");
 for (const caseData of catalog.cases) {
   eq(
     caseData.drops.reduce((sum, drop) => sum + drop.weight, 0),

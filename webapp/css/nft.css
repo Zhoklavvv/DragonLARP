@@ -124,6 +124,9 @@
 .case-card.theme-neon { background: linear-gradient(150deg, #5b2a86 0%, #3a1c67 55%, #1d1240 100%); }
 .case-card.theme-royal { background: linear-gradient(150deg, #8a5a13 0%, #51340d 55%, #24190b 100%); }
 .case-card.theme-cosmic { background: linear-gradient(150deg, #263a8a 0%, #1b2358 55%, #0d102c 100%); }
+.case-card.theme-sweet { background: linear-gradient(150deg, #a43c73 0%, #6b2150 55%, #2e1030 100%); }
+.case-card.theme-craft { background: linear-gradient(150deg, #2f6f79 0%, #1d4a59 55%, #102734 100%); }
+.case-card.theme-premium { background: linear-gradient(150deg, #8c2f35 0%, #561c2a 55%, #2a0f1c 100%); }
 .case-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .case-rtp {
   padding: 4px 8px;

@@ -1,5 +1,26 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
+## Новые подарки и кейсы (17.12.2026, четвёртая итерация)
+- Добавлено 10 подарков Telegram с официальными TGS-анимациями из `gift_probe`:
+  Hypno Lollipop, Jelly Bunny, Mad Pumpkin, Love Potion, Restless Jar, Artisan Brick,
+  Bonded Ring, Nail Bracelet, Signet Ring, Precious Peach. TGS распакованы в Lottie JSON
+  (`webapp/assets/gifts/*.json`, всего 25 файлов). Имена и цены сняты с Fragment
+  скриптом `tools/fetch_fragment_prices.py` — медиана 60 продаж, результат сохранён в
+  `data/fragment_prices_extra.json`. Редкость и названия коллекций — игровая классификация
+  по цене, не поле Fragment (отмечено комментарием в `app/gifts.py`).
+- Все 25 подарков доступны и в кейсах, и как цели NFT-апгрейда (`/api/cases` отдаёт
+  `gifts`, `nft.upgrade` ищет цель в `GIFTS_BY_ID`).
+- Добавлено 3 кейса: `sweet` «Сладкий» ($33.59), `craft` «Кейс мастеров» ($103.62),
+  `premium` «Премиум» ($240.03). Веса суммируются в 1000, цена = EV/0.97, RTP 96.3–97.0%.
+  Всего 7 кейсов. Новые темы оформления в `webapp/css/nft.css`.
+- `tools/gen_offline_data.py` перегенерировал `webapp/js/offline/data.js` (69 495 байт).
+  Счётчики в `nft_check.py`, `offline_test.mjs`, `smoke_test.py`, `online_browser_test.mjs`
+  и README обновлены: 25 подарков / 7 кейсов.
+- Версия кеша `20261217f` → `20261217g`; APK `DragonLARP-1.12.apk` (versionCode 13),
+  дефолты `build.ps1` — 1.12/13; кнопка бота обновляется через `bot_setup.py`.
+- **Важно:** запущенный uvicorn (PID 11868) держит в памяти старый каталог на 4 кейса/15
+  подарков — после правок его надо перезапустить, иначе `/api/cases` останется старым.
+
 ## Исправления по скриншоту пользователя (17.12.2026, третья итерация)
 - Обрезка подарков в сетке пакета: `.gift-art` внутри `.case-batch-art` (grid-контейнер)
   получал высоту строки по ширине карточки (161px) вместо высоты area (62px), поэтому

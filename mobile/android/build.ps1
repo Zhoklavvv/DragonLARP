@@ -11,8 +11,8 @@
 # Требуется: JDK 17 (javac, keytool, jar), Android SDK (build-tools, platforms).
 param(
     [string]$Out = "",
-    [string]$VersionName = "1.11",
-    [int]$VersionCode = 12
+    [string]$VersionName = "1.12",
+    [int]$VersionCode = 13
 )
 
 $ErrorActionPreference = "Stop"

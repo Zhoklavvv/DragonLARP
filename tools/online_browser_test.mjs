@@ -173,7 +173,7 @@ if (report.rate !== 90) {
   console.error("FAIL: конфиг сервера не загружен");
   failed = true;
 }
-if (report.cases !== 4) {
+if (report.cases !== 7) {
   console.error("FAIL: каталог кейсов не загружен");
   failed = true;
 }
