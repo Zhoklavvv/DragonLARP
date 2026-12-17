@@ -384,11 +384,19 @@ const upgradeAfter = call("GET", "/me").me.balance_cents;
 eq(upgradeAfter, upgradeBefore - 10, "апгрейд списал только кэш");
 ok(cheapGift.value_cents <= target.value_cents, "цель не дешевле минимального подарка");
 
-expectError(
-  () => call("POST", "/upgrade", { cash_cents: 100000, target_gift_id: "easteregg" }),
-  400,
-  "слишком большая ставка апгрейда отклонена",
-);
+/* Сумма апгрейда не ограничена: при шансе выше 95% он фиксируется на 95%. */
+const eggGift = catalog.gifts.find((gift) => gift.id === "easteregg");
+const overBefore = call("GET", "/me").me.balance_cents;
+const overCash = Math.min(overBefore, Math.max(eggGift.value_cents, 600));
+ok(overCash >= eggGift.value_cents, "хватает баланса на крупный апгрейд");
+const overUpgrade = call("POST", "/upgrade", {
+  item_ids: [],
+  cash_cents: overCash,
+  target_gift_id: "easteregg",
+});
+eq(overUpgrade.chance, 0.95, "шанс > 95% фиксируется на 95%");
+eq(overUpgrade.cash_cents, overCash, "крупная сумма апгрейда принята");
+eq(call("GET", "/me").me.balance_cents, overBefore - overCash, "крупная сумма апгрейда списана");
 
 /* ------------------------------------------------------------------ crash */
 

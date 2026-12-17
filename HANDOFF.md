@@ -1,7 +1,7 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
 ## Запуск 17.12.2026 (текущее состояние)
-- Скрипт запущен: `run.py` (uvicorn PID 13640, порт 8000), бот `@dragonlarp_bot` в polling.
+- Скрипт запущен: `run.py` (uvicorn PID 13684, порт 8000), бот `@dragonlarp_bot` в polling.
 - Туннель: `https://varieties-village-sunset-sounds.trycloudflare.com`
   (`cloudflared` PID 11492, лог `%TEMP%\cf-tunnel3.log`), `/api/health` → 200,
   `/api/games` отдаёт `shells`; `WEBAPP_URL` в `.env` обновлён.
@@ -13,6 +13,50 @@
 - Важно: туннель и сервер живут только пока запущены `cloudflared` и `run.py`;
   после перезапуска cloudflared URL меняется — обновить `.env`, перезапустить
   `run.py` и снова выполнить `tools/bot_setup.py`.
+
+## Фикс кеша клиентов + безлимит апгрейда + APK 1.8 (17.12.2026)
+- Причина «лимиты ещё не убраны» после первого фикса: сервер уже принимал крупные ставки
+  (тест 5 000 000 центов прошёл), но клиент в Telegram WebView работал на закешированном
+  старом `api.js`/`/api/config` с `max_bet_cents=100000`. В БД до 09:48:59 ставки
+  `vanyakiller777` шли ровно по `-100000` центов (`roulette_bet`, `stairs_bet`, `crash_bet`).
+  Сервер отдавал статику и JSON без `Cache-Control` (только ETag/Last-Modified), поэтому
+  WebView мог не перезапрашивать файлы.
+- `app/main.py`: middleware `no_store_shell_and_api` — для `/`, `/api/*`, `.html/.js/.json/.webmanifest`
+  отдаёт `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`, `Pragma: no-cache`,
+  `Expires: 0`, удаляет `ETag`/`Last-Modified` и игнорирует `If-None-Match`/`If-Modified-Since`
+  (проверено: старый ETag → HTTP 200, не 304).
+- `app/config.py`: `WEBAPP_CACHE_VERSION="20261217c"`, `webapp_entry_url()` (URL с `?v=`),
+  `LEGACY_UNLIMITED_MAX_BET_CENTS = (1<<53)-1 = 9007199254740991`. `app/bot.py` и
+  `tools/bot_setup.py` используют `webapp_entry_url()`; меню бота проверено:
+  `https://varieties-village-sunset-sounds.trycloudflare.com/?v=20261217c`.
+- `/api/config` и `/api/games.limits` отдают `max_bet_cents: 9007199254740991` — sentinel
+  для старых закешированных JS (их `Math.min(max_bet_cents, balance)` = баланс), новый
+  `api.js` поле игнорирует (`maxBet()` = баланс).
+- Все 82 локальных import в 24 файлах `webapp/js` и `<script src="/js/app.js">` в
+  `webapp/index.html` версионированы `?v=20261217c`; старые URL модулей больше не
+  используются новой точкой входа. Android `serveAsset`/iOS `LocalSchemeHandler` берут
+  `url.path` без query, так что в APK/IPA запросы работают.
+- Апгрейд NFT стал безлимитным по сумме: `chance = min(0.95, stake*0.97/target)` вместо
+  отказа при >95% (`app/nft.py`, `webapp/js/offline/engine.js`, `webapp/js/views/upgrade.js`,
+  подсказки в `app.js`/README); <0.1% по-прежнему отклоняется. Тесты `nft_check.py`,
+  `offline_test.mjs`, `smoke_test.py` обновлены под фиксацию шанса 95%.
+- Проверки после правок: `compileall` и `node --check` OK; `node tools/unlimited_bet_test.mjs`
+  → `UNLIMITED BET OFFLINE OK` (слот 5 000 000 и апгрейд 5 000 000, шанс 0.95);
+  `offline_test.mjs` 412/0 `OFFLINE OK`; `nft_check.py` `NFT CHECK OK`;
+  `unlimited_bet_server_test.py` `UNLIMITED BET SERVER OK` (слот 5 000 000 + апгрейд 200 000
+  chance=0.95); `smoke_test.py` `SMOKE OK`; `admin_topup_test.py` OK;
+  `offline_browser_test.mjs` `OFFLINE BROWSER OK` (после правки импорта api.js с ?v=).
+- Сервер перезапущен: `run.py` PID 5092, uvicorn PID 13684, бот в polling, туннель тот же.
+  Проверено live: `/api/config` содержит sentinel, заголовки no-store, `/js/app.js?v=20261217c`
+  200; условный запрос со старым ETag → 200.
+- **Пользователю нужно полностью закрыть и заново открыть Mini App** (старая страница
+  в памяти WebView продолжает работать на старом JS до перезагрузки); либо установить APK 1.8.
+- APK: `mobile/android/dist/DragonLARP-1.8.apk` (versionCode 9, versionName 1.8,
+  973 232 байта, 65 файлов `assets/www`, подпись v2/v3 проверена, внутри версионированные
+  импорты, `maxBet` по балансу, кламп апгрейда 95%, нет `max_bet_cents` в data.js).
+  В `build.ps1` дефолты теперь 1.8/9.
+- iOS IPA: push `webapp/**` запускает `ios-ipa.yml` (unsigned артефакт в Actions);
+  локально IPA не пересобирался (нужен macOS).
 
 ## Безлимитные ставки + APK 1.7 (17.12.2026)
 - Снят верхний лимит ставки (был `MAX_BET_CENTS = 100_000` центов = $1000 ≈ 90 000 ₽).
@@ -30,7 +74,7 @@
   (баланс тестового 10 000 000 → ставка 5 000 000, история `slots_bet -5000000`,
   сумма > баланса → 400, 0 → 422, в `/api/config` и `/api/games` нет `max_bet_cents`);
   `offline_test.mjs` 409/0 `OFFLINE OK`; `smoke_test.py` `SMOKE OK`; `node --check` OK.
-- Сервер перезапущен: `run.py` PID 7256, uvicorn PID 13640; бот в polling, туннель
+- Сервер перезапущен: `run.py` PID 5092, uvicorn PID 13684; бот в polling, туннель
   `https://varieties-village-sunset-sounds.trycloudflare.com` отвечает 200.
 - APK: собран `mobile/android/dist/DragonLARP-1.7.apk` (versionCode 8, versionName 1.7,
   973 232 байта, 65 файлов `assets/www`, подпись v2/v3 проверена, серверный URL
@@ -53,7 +97,7 @@
 - Проверка: `tools/admin_topup_test.py` → `ADMIN TOPUP TEST OK (parser 21, bot/db 6)`
   (без сети, временная SQLite; чужие не могут, владелец пополняет игрока/себя,
   транзакция `topup`, ошибки формата, `/help`). `compileall` — OK.
-- Сервер перезапущен (uvicorn PID 13640, `run.py` PID 7256), бот снова в polling
+- Сервер перезапущен (uvicorn PID 13684, `run.py` PID 5092), бот снова в polling
   `@dragonlarp_bot`, туннель тот же и отвечает 200. Живая команда `/topup` из
   Telegram владельцем не отправлялась — проверена на уровне хендлера и БД.
 
@@ -111,7 +155,7 @@
 - Коммит `f62a452` («feat: napyorstki 3/5/8 cups, version 1.6») в `main`.
 
 ## Что работает сейчас
-- Локальный сервер: `run.py` (uvicorn PID 13640, порт 8000), БД `data/casino.db`,
+- Локальный сервер: `run.py` (uvicorn PID 13684, порт 8000), БД `data/casino.db`,
   таблица `shells_games` создана, `/api/health` 200, смоук проходит.
 - Туннель: `https://varieties-village-sunset-sounds.trycloudflare.com`
   (`cloudflared` PID 11492, лог `%TEMP%\cf-tunnel3.log`). Живёт только пока

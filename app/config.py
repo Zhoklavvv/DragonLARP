@@ -53,6 +53,18 @@ USD_RUB_RATE: float = float(os.getenv("USD_RUB_RATE", "90"))
 START_BALANCE_CENTS: int = int(os.getenv("START_BALANCE_CENTS", "12500"))
 
 MIN_BET_CENTS: int = 1  # верхнего лимита ставки нет: ограничен только балансом
+# Версия точки входа Mini App и ассетов: Telegram/WebView не должен держать старый кеш.
+# При смене версии синхронно обновить ?v= в webapp/index.html и во всех импортах webapp/js/**/*.js.
+WEBAPP_CACHE_VERSION: str = "20261217c"
+# Заглушка для старых закешированных клиентов, читающих max_bet_cents
+# (JS Number.MAX_SAFE_INTEGER ~ $90 трлн; реальный верхний лимит не задаётся).
+LEGACY_UNLIMITED_MAX_BET_CENTS: int = (1 << 53) - 1
+
+
+def webapp_entry_url() -> str:
+    """URL входа Mini App с версией, чтобы Telegram открывал свежую сборку."""
+    sep = "&" if "?" in WEBAPP_URL else "?"
+    return f"{WEBAPP_URL}{sep}v={WEBAPP_CACHE_VERSION}"
 
 SESSION_TTL_SECONDS: int = int(os.getenv("SESSION_TTL_DAYS", "30")) * 24 * 3600
 INIT_DATA_MAX_AGE: int = 24 * 3600

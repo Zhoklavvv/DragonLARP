@@ -8,8 +8,8 @@ import {
   minBet,
   parseAmount,
   toCents,
-} from "./api.js";
-import { escapeHtml, icon } from "./ui.js";
+} from "./api.js?v=20261217c";
+import { escapeHtml, icon } from "./ui.js?v=20261217c";
 
 export function slotCard(slot, { large = false } = {}) {
   const syms = slot.symbols;

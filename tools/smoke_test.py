@@ -327,11 +327,18 @@ def main() -> None:
         "POST", "/upgrade",
         {"item_ids": [], "cash_cents": 10, "target_gift_id": "nope"}, token, 400,
     )
-    # Шанс выше 95% и ниже 0.1% отклоняется сервером.
-    expect_error(
+    # Шанс выше 95% не отклоняет ставку: фиксируется на 95%, сумма не ограничена.
+    up_over_before = call("GET", "/me", token=token)["me"]["balance_cents"]
+    up_over = call(
         "POST", "/upgrade",
-        {"item_ids": [], "cash_cents": 1000, "target_gift_id": "easteregg"}, token, 400,
+        {"item_ids": [], "cash_cents": 1000, "target_gift_id": "easteregg"}, token,
     )
+    assert up_over["chance"] == 0.95 and up_over["stake_cents"] == 1000, up_over
+    assert up_over["me"]["balance_cents"] == up_over_before - 1000, up_over["me"]
+    if up_over["won"]:
+        call("POST", "/inventory/sell", {"item_id": up_over["item"]["id"]}, token)
+    print(f"upgrade over 95%: chance={up_over['chance'] * 100:.2f}% stake={money(up_over['stake_cents'])} won={up_over['won']}")
+    # Слишком маленький шанс (<0.1%) по-прежнему отклоняется.
     expect_error(
         "POST", "/upgrade",
         {"item_ids": [], "cash_cents": 1, "target_gift_id": "plushpepe"}, token, 400,

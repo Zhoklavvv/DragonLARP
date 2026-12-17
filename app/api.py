@@ -144,6 +144,8 @@ async def get_config() -> dict[str, Any]:
         "bot_username": config.BOT_USERNAME,
         "device_login": True,
         "min_bet_cents": config.MIN_BET_CENTS,
+        # Совместимость со старыми клиентами в кеше: огромный sentinel = без лимита.
+        "max_bet_cents": config.LEGACY_UNLIMITED_MAX_BET_CENTS,
         "start_balance_cents": config.START_BALANCE_CENTS,
         "currencies": [
             {"id": "USD", "symbol": "$", "name": "Доллар США"},
@@ -310,6 +312,8 @@ async def games_catalog() -> dict[str, Any]:
         },
         "limits": {
             "min_bet_cents": config.MIN_BET_CENTS,
+            # Старые клиенты читают это поле; значение = «без верхнего лимита».
+            "max_bet_cents": config.LEGACY_UNLIMITED_MAX_BET_CENTS,
         },
     }
 

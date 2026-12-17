@@ -10,8 +10,8 @@
  * генерируется из Python-модулей (tools/gen_offline_data.py).
  */
 
-import { DATA } from "./data.js";
-import storage from "../storage.js";
+import { DATA } from "./data.js?v=20261217c";
+import storage from "../storage.js?v=20261217c";
 
 const STORAGE_KEY = "dm_offline_state_v1";
 const STATE_VERSION = 1;
@@ -1074,13 +1074,7 @@ function playUpgrade(body) {
   const stake = itemsValue + cash;
   if (stake <= 0) throw new EngineError("Выбери предметы или укажи сумму", 400);
 
-  const chance = upgradeChance(stake, target.value_cents);
-  if (chance > CASES.upgrade.max_chance + 1e-9) {
-    throw new EngineError(
-      "Слишком большая ставка: шанс не может превышать 95%. Уменьши ставку или выбери цель подороже.",
-      400,
-    );
-  }
+  const chance = Math.min(CASES.upgrade.max_chance, upgradeChance(stake, target.value_cents));
   if (chance < CASES.upgrade.min_chance - 1e-12) {
     throw new EngineError(
       "Слишком маленькая ставка для этой цели: шанс меньше 0.1%. Добавь предметы или сумму.",

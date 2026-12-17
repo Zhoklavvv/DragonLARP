@@ -149,9 +149,14 @@ async def main() -> None:
         check(len(inv) == 1 and inv[0]["gift_id"] == "easteregg", "подарок цели выдан в инвентарь")
         check(win_row["balance_cents"] == lose_row["balance_cents"] - 10, "сумма ставки списана")
 
-        # --- границы шанса
-        _, _, error = await nft.upgrade(USER, [], 1000, "easteregg")
-        check(error is not None and "95%" in error, "шанс > 95% отклоняется")
+        # --- ставка с шансом выше 95% не отклоняется: шанс фиксируется на 95%
+        nft.RNG = FixedRng(0.999)
+        over, over_row, error = await nft.upgrade(USER, [], 1000, "easteregg")
+        check(error is None and over is not None and over_row is not None, "крупная ставка апгрейда принята")
+        assert over is not None and over_row is not None
+        check(abs(over["chance"] - 0.95) < 1e-9, "шанс > 95% фиксируется на 95%")
+        check(over["won"] is False and over["item"] is None, "roll 0.999 при шансе 95% = проигрыш")
+        check(over_row["balance_cents"] == win_row["balance_cents"] - 1000, "сумма крупной ставки списана")
         _, _, error = await nft.upgrade(USER, [], 1, "plushpepe")
         check(error is not None and "0.1%" in error, "шанс < 0.1% отклоняется")
         await set_balance(USER, 5)

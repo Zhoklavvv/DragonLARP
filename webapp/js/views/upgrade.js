@@ -11,11 +11,11 @@ import {
   parseAmount,
   store,
   toCents,
-} from "../api.js";
-import { createGiftArtHydrator, giftArtHtml } from "../giftart.js";
-import { play } from "../sound.js";
-import storage from "../storage.js";
-import { escapeHtml, icon, sleep, toast } from "../ui.js";
+} from "../api.js?v=20261217c";
+import { createGiftArtHydrator, giftArtHtml } from "../giftart.js?v=20261217c";
+import { play } from "../sound.js?v=20261217c";
+import storage from "../storage.js?v=20261217c";
+import { escapeHtml, icon, sleep, toast } from "../ui.js?v=20261217c";
 
 export async function render(root) {
   let catalog;
@@ -96,7 +96,7 @@ export async function render(root) {
           </div>
           <div class="upg-chance" id="upgChanceBox"><span>Шанс успеха</span><b id="upgChance">—</b></div>
           <button class="upg-btn" id="upgBtn" type="button" disabled>Добавь ставку</button>
-          <p class="upg-note">Колесо статично: стрелка быстро раскручивается и медленно останавливается. Шанс = (стоимость предметов + сумма баланса) × 0.97 / цена цели, максимум 95%. Успех — подарок цели падает в инвентарь, неудача — ставка сгорает.</p>
+          <p class="upg-note">Колесо статично: стрелка быстро раскручивается и медленно останавливается. Шанс = (стоимость предметов + сумма баланса) × 0.97 / цена цели, максимум 95% (при большей ставке шанс фиксируется на 95%, лимита на сумму нет). Успех — подарок цели падает в инвентарь, неудача — ставка сгорает.</p>
         </section>
 
         <section class="upg-panel upg-right">
@@ -160,7 +160,8 @@ export async function render(root) {
   function chanceFor(gift) {
     const total = stake();
     if (!gift || total <= 0) return 0;
-    return (rtp * total) / gift.value_cents;
+    // Сумма ставки не ограничена; при расчётном шансе выше 95% он фиксируется на 95%.
+    return Math.min(maxChance, (rtp * total) / gift.value_cents);
   }
 
   function currentChance() {
@@ -173,7 +174,6 @@ export async function render(root) {
     if (!target) return { ok: false, reason: "Выбери цель" };
     if (total <= 0) return { ok: false, reason: "Добавь предметы или сумму" };
     const chance = chanceFor(target);
-    if (chance > maxChance) return { ok: false, reason: "Ставка слишком большая" };
     if (chance < minChance) return { ok: false, reason: "Ставка слишком мала" };
     return { ok: true, chance };
   }

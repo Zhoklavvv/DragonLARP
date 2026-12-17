@@ -235,13 +235,10 @@ async def upgrade(
         if stake <= 0:
             return None, row, "Выбери предметы или укажи сумму"
 
-        chance = gifts.upgrade_chance(stake, target_cents)
-        if chance > gifts.UPGRADE_MAX_CHANCE + 1e-9:
-            return (
-                None,
-                row,
-                "Слишком большая ставка: шанс не может превышать 95%. Уменьши ставку или выбери цель подороже.",
-            )
+        chance = min(
+            gifts.UPGRADE_MAX_CHANCE,
+            gifts.upgrade_chance(stake, target_cents),
+        )
         if chance < gifts.UPGRADE_MIN_CHANCE - 1e-12:
             return None, row, "Слишком маленькая ставка для этой цели: шанс меньше 0.1%. Добавь предметы или сумму."
 

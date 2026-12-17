@@ -93,10 +93,13 @@ def main() -> int:
         raise AssertionError("ставка 0 должна отклоняться схемой")
 
     code, cfg = call("GET", "/config")
-    assert code == 200 and "max_bet_cents" not in cfg, cfg
+    assert code == 200, (code, cfg)
+    # Старым закешированным клиентам отдаётся sentinel «без лимита», а не 100000.
+    assert cfg.get("max_bet_cents") == config.LEGACY_UNLIMITED_MAX_BET_CENTS, cfg
+    assert cfg["max_bet_cents"] == (1 << 53) - 1, cfg
     assert cfg.get("min_bet_cents") == 1, cfg
     code, catalog = call("GET", "/games")
-    assert code == 200 and "max_bet_cents" not in catalog["limits"], catalog["limits"]
+    assert code == 200 and catalog["limits"].get("max_bet_cents") == (1 << 53) - 1, catalog["limits"]
 
     code, auth = call("POST", "/auth", {"init_data": make_init_data()})
     assert code == 200 and auth.get("token"), auth
@@ -120,8 +123,20 @@ def main() -> int:
     kinds = [(row["kind"], row["amount_cents"]) for row in hist["items"]]
     assert ("slots_bet", -BIG_BET) in kinds, kinds
 
+    # Апгрейд: крупная сумма > прежнего лимита 100 000 и шанс > 95% фиксируется на 95%.
+    bal_before_up = int(spin["me"]["balance_cents"])
+    code, up = call(
+        "POST",
+        "/upgrade",
+        {"item_ids": [], "cash_cents": 200_000, "target_gift_id": "easteregg"},
+        token,
+    )
+    assert code == 200 and up["stake_cents"] == 200_000, up
+    assert abs(up["chance"] - 0.95) < 1e-9, up
+    assert int(up["me"]["balance_cents"]) == bal_before_up - 200_000, up["me"]
+
     # Огромная сумма проходит схему и отклоняется проверкой баланса (400, не 422/500).
-    left = int(spin["me"]["balance_cents"])
+    left = int(up["me"]["balance_cents"])
     code, err = call(
         "POST", "/slots/spin", {"slot_id": "sugar", "amount_cents": left + 1}, token
     )

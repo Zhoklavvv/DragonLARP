@@ -1,9 +1,9 @@
 /* Crash: общий раунд, живой график, ставки комнаты. */
 
-import { api, fmt, haptic, onMe, openCrashSocket, store } from "../api.js";
-import { BetControl } from "../components.js";
-import { play } from "../sound.js";
-import { avatarHtml, escapeHtml, icon, showGameResult, toast, winKicker } from "../ui.js";
+import { api, fmt, haptic, onMe, openCrashSocket, store } from "../api.js?v=20261217c";
+import { BetControl } from "../components.js?v=20261217c";
+import { play } from "../sound.js?v=20261217c";
+import { avatarHtml, escapeHtml, icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217c";
 
 export async function render(root) {
   let snap = await api.get("/crash/state");

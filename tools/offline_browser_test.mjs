@@ -212,7 +212,7 @@ const report = await evaluate(`(async () => {
     out.errors.push(String(event.reason && event.reason.message ? event.reason.message : event.reason)),
   );
 
-  const mod = await import("/js/api.js");
+  const mod = await import((() => { const u = new URL(document.querySelector('script[type="module"][src*="/js/app.js"]').src); return u.pathname.replace(/app\.js$/, "api.js") + u.search; })());
   const api = mod.api;
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   out.mode = mod.store.mode;
@@ -344,7 +344,7 @@ for (const error of report.errors) fail(`JS: ${error}`);
 
 /* Crash: ждём фазу ставок, ставим с автовыводом, проверяем выплату. */
 const crashResult = await evaluate(`(async () => {
-  const mod = await import("/js/api.js");
+  const mod = await import((() => { const u = new URL(document.querySelector('script[type="module"][src*="/js/app.js"]').src); return u.pathname.replace(/app\.js$/, "api.js") + u.search; })());
   const api = mod.api;
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const out = { events: 0, attempts: 0 };
@@ -424,7 +424,7 @@ async function saveShot(file) {
 }
 
 const shellsUi = await evaluate(`(async () => {
-  const mod = await import("/js/api.js");
+  const mod = await import((() => { const u = new URL(document.querySelector('script[type="module"][src*="/js/app.js"]').src); return u.pathname.replace(/app\.js$/, "api.js") + u.search; })());
   const api = mod.api;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   location.hash = "#/shells";

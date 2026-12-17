@@ -129,7 +129,7 @@ const report = await evaluate(`(async () => {
     await sleep(150);
   }
   await sleep(500);
-  const mod = await import("/js/api.js");
+  const mod = await import((() => { const u = new URL(document.querySelector('script[type="module"][src*="/js/app.js"]').src); return u.pathname.replace(/app\.js$/, "api.js") + u.search; })());
   let cases = 0;
   let games = 0;
   try {

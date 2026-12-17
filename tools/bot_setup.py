@@ -131,7 +131,7 @@ def main() -> int:
                 "menu_button": {
                     "type": "web_app",
                     "text": "Играть",
-                    "web_app": {"url": config.WEBAPP_URL},
+                    "web_app": {"url": config.webapp_entry_url()},
                 }
             },
         )

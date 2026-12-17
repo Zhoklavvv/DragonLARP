@@ -44,6 +44,32 @@ app = FastAPI(title="Dragon LARP Demo", lifespan=lifespan, docs_url="/api/docs",
 app.include_router(router, prefix="/api")
 
 
+_NO_STORE_SUFFIXES = (".html", ".js", ".json", ".webmanifest")
+
+
+@app.middleware("http")
+async def no_store_shell_and_api(request, call_next):
+    """HTML/JS/JSON и /api/* не кешируются: обновления мини-приложения видны сразу после перезапуска."""
+    path = request.url.path
+    no_store = path == "/" or path.startswith("/api/") or path.endswith(_NO_STORE_SUFFIXES)
+    if no_store:
+        # Убираем условные заголовки, иначе StaticFiles может вернуть 304 со старым файлом.
+        request.scope["headers"] = [
+            (key, value)
+            for key, value in request.scope.get("headers", [])
+            if key.lower() not in (b"if-none-match", b"if-modified-since")
+        ]
+    response = await call_next(request)
+    if no_store:
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+        for name in ("etag", "last-modified"):
+            if name in response.headers:
+                del response.headers[name]
+    return response
+
+
 @app.get("/manifest.webmanifest", include_in_schema=False)
 async def manifest() -> FileResponse:
     """Статика отдаёт .webmanifest как octet-stream, а браузеру нужен свой тип."""

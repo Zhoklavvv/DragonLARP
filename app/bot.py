@@ -35,7 +35,7 @@ def _webapp_keyboard() -> InlineKeyboardMarkup:
             [
                 InlineKeyboardButton(
                     text="🐉 Открыть Dragon LARP",
-                    web_app=WebAppInfo(url=config.WEBAPP_URL),
+                    web_app=WebAppInfo(url=config.webapp_entry_url()),
                 )
             ]
         ]
@@ -222,7 +222,7 @@ async def start_bot() -> None:
         if config.WEBAPP_URL.startswith("https://"):
             await _bot.set_chat_menu_button(
                 menu_button=MenuButtonWebApp(
-                    text="Играть", web_app=WebAppInfo(url=config.WEBAPP_URL)
+                    text="Играть", web_app=WebAppInfo(url=config.webapp_entry_url())
                 )
             )
         else:

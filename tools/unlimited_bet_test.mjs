@@ -77,6 +77,18 @@ assert.equal(
   true,
 );
 
+// Апгрейд: сумма выше старого лимита тоже проходит, шанс фиксируется на 95%.
+const beforeUpgrade = engine.handle("GET", "/me").me.balance_cents;
+const upgrade = engine.handle("POST", "/upgrade", {
+  item_ids: [],
+  cash_cents: BET,
+  target_gift_id: "easteregg",
+});
+assert.equal(upgrade.stake_cents, BET);
+assert.equal(upgrade.chance, 0.95);
+assert.equal(upgrade.cash_cents, BET);
+assert.equal(engine.handle("GET", "/me").me.balance_cents, beforeUpgrade - BET, "баланс после крупного апгрейда");
+
 // Больше баланса — по-прежнему нельзя (ставка ограничена только балансом).
 const left = engine.handle("GET", "/me").me.balance_cents;
 assert.throws(

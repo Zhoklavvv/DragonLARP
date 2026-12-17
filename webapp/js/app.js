@@ -1,7 +1,7 @@
 /* Точка входа SPA: шапка, меню, роутер. */
 
-import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js";
-import { isMuted, onSoundChange, play, toggleSound } from "./sound.js";
+import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js?v=20261217c";
+import { isMuted, onSoundChange, play, toggleSound } from "./sound.js?v=20261217c";
 import {
   avatarHtml,
   closeModal,
@@ -12,21 +12,21 @@ import {
   openModal,
   setActiveNav,
   toast,
-} from "./ui.js";
-import * as home from "./views/home.js";
-import * as slots from "./views/slots.js";
-import * as slot from "./views/slot.js";
-import * as plinko from "./views/plinko.js";
-import * as crash from "./views/crash.js";
-import * as mines from "./views/mines.js";
-import * as clicker from "./views/clicker.js";
-import * as profile from "./views/profile.js";
-import * as stairs from "./views/stairs.js";
-import * as roulette from "./views/roulette.js";
-import * as coinflip from "./views/coinflip.js";
-import * as shells from "./views/shells.js";
-import * as cases from "./views/cases.js";
-import * as upgrade from "./views/upgrade.js";
+} from "./ui.js?v=20261217c";
+import * as home from "./views/home.js?v=20261217c";
+import * as slots from "./views/slots.js?v=20261217c";
+import * as slot from "./views/slot.js?v=20261217c";
+import * as plinko from "./views/plinko.js?v=20261217c";
+import * as crash from "./views/crash.js?v=20261217c";
+import * as mines from "./views/mines.js?v=20261217c";
+import * as clicker from "./views/clicker.js?v=20261217c";
+import * as profile from "./views/profile.js?v=20261217c";
+import * as stairs from "./views/stairs.js?v=20261217c";
+import * as roulette from "./views/roulette.js?v=20261217c";
+import * as coinflip from "./views/coinflip.js?v=20261217c";
+import * as shells from "./views/shells.js?v=20261217c";
+import * as cases from "./views/cases.js?v=20261217c";
+import * as upgrade from "./views/upgrade.js?v=20261217c";
 
 const VIEWS = {
   home,
@@ -203,7 +203,7 @@ function openRules() {
         <li><b>Монетка</b> — орёл или решка, выплата ×1.94. RTP 97%.</li>
         <li><b>Напёрстки</b> — 3, 5 или 8 чаш и шарик под одной. После перемешивания выбери чашу: угадал — выплата ×2.91, ×4.85 или ×7.76. RTP 97%.</li>
         <li><b>NFT-кейсы</b> — открывай кейсы и получай подарки Telegram с анимациями в инвентарь. Подарок можно продать в баланс или отправить в NFT-апгрейд. RTP кейсов 96.7–97.4%.</li>
-        <li><b>NFT-Апгрейд</b> — выбери свои подарки и/или сумму баланса, затем цель подороже. Шанс = ставка × 0.97 / цена цели (не больше 95%). Стрелка на статичном колесе показывает исход: при успехе предмет из цели падает в инвентарь, при неудаче ставка сгорает.</li>
+        <li><b>NFT-Апгрейд</b> — выбери свои подарки и/или сумму баланса, затем цель подороже. Шанс = ставка × 0.97 / цена цели (не больше 95%; при большей ставке шанс фиксируется на 95%, лимита на сумму нет). Стрелка на статичном колесе показывает исход: при успехе предмет из цели падает в инвентарь, при неудаче ставка сгорает.</li>
         <li><b>Звук</b> — эффекты синтезируются прямо в браузере; переключатель слева от флага валюты (на мобильном — вместо флага).</li>
       </ul>
       <p>Валюта отображения переключается между долларом и рублём по фиксированному курсу ${store.config?.rate ?? 90} ₽ за 1 $. Баланс при этом не меняется — меняется только показ.</p>
