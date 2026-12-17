@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import html
 import logging
 
 from aiogram import Bot, Dispatcher, F
@@ -19,7 +20,7 @@ from aiogram.types import (
     WebAppInfo,
 )
 
-from . import config, device_login, economy
+from . import admin_ops, config, device_login, economy
 
 log = logging.getLogger("bot")
 
@@ -146,7 +147,7 @@ async def _cmd_balance(message: Message) -> None:
 
 
 async def _cmd_help(message: Message) -> None:
-    await message.answer(
+    text = (
         "Команды:\n"
         "/start — открыть казино\n"
         "/play — кнопка запуска\n"
@@ -154,6 +155,39 @@ async def _cmd_help(message: Message) -> None:
         "/login КОД — подтвердить вход в приложении\n\n"
         "Виртуальная валюта, демо-режим."
     )
+    if message.from_user is not None and int(message.from_user.id) in config.ADMIN_IDS:
+        text += (
+            "\n\nАдмин (только владелец):\n"
+            "/topup ID СУММА [rub|usd] — пополнить баланс игрока\n"
+            "/topup СУММА — пополнить свой баланс"
+        )
+    await message.answer(text)
+
+
+async def _cmd_topup(message: Message) -> None:
+    """Пополнение баланса по ID; доступно только config.ADMIN_IDS."""
+    user = message.from_user
+    if user is None or int(user.id) not in config.ADMIN_IDS:
+        await message.answer("⛔ Команда недоступна.")
+        return
+
+    try:
+        req = admin_ops.parse_topup_request(
+            message.text or "", int(user.id), config.USD_RUB_RATE
+        )
+    except admin_ops.TopupError as exc:
+        await message.answer(f"⚠️ {html.escape(str(exc))}\n\n{admin_ops.TOPUP_USAGE}")
+        return
+
+    try:
+        result = await admin_ops.apply_topup(req, int(user.id))
+    except KeyError:
+        await message.answer(
+            f"❌ Игрок <code>{req.user_id}</code> не найден. "
+            "Пусть сначала нажмёт /start в боте."
+        )
+        return
+    await message.answer(admin_ops.format_topup_result(result, req))
 
 
 async def _any_text(message: Message) -> None:
@@ -172,6 +206,7 @@ async def start_bot() -> None:
     _dp.message.register(_cmd_balance, Command("balance"))
     _dp.message.register(_cmd_login, Command("login"))
     _dp.message.register(_cmd_help, Command("help"))
+    _dp.message.register(_cmd_topup, Command("topup"))
     _dp.callback_query.register(_on_login_confirm, F.data.startswith("dl:"))
     _dp.message.register(_any_text, F.text)
 

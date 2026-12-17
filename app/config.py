@@ -29,6 +29,14 @@ WEBAPP_URL: str = os.getenv("WEBAPP_URL", "http://localhost:8000").strip().rstri
 DEV_MODE: bool = _env_bool("DEV_MODE", not BOT_TOKEN)
 DEV_USER_ID: int = 100_000_001
 
+# Telegram ID владельца/админов бота (через запятую): только им доступна
+# команда /topup. Пустое значение ADMIN_IDS отключает админ-команды.
+ADMIN_IDS: frozenset[int] = frozenset(
+    int(part)
+    for part in (p.strip() for p in os.getenv("ADMIN_IDS", "6646618952").split(","))
+    if part.isdigit()
+)
+
 HOST: str = os.getenv("HOST", "0.0.0.0")
 PORT: int = int(os.getenv("PORT", "8000"))
 

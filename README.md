@@ -59,7 +59,8 @@ dragon_casino/
 │   ├── gifts.py            # 15 подарков Telegram (Lottie, медианы Fragment), 4 кейса, веса, шанс апгрейда
 │   ├── nft.py              # инвентарь, открытие кейса, продажа, NFT-апгрейд
 │   ├── api.py              # HTTP/WebSocket API
-│   ├── bot.py              # Telegram-бот: /start, /play, /balance, /help
+│   ├── bot.py              # Telegram-бот: /start, /play, /balance, /help, /login и админский /topup
+│   ├── admin_ops.py        # разбор /topup и ответ; доступ проверяется по ADMIN_IDS
 │   └── games/
 │       ├── slots.py        # слоты 7×7, веса, пороги, пейтаблица
 │       ├── plinko.py       # таблицы множителей и розыгрыш пути
@@ -138,6 +139,21 @@ Copy-Item .env.example .env       # можно оставить BOT_TOKEN пус
    ```
    Скрипт вызывает `setMyName`, `setMyShortDescription`, `setMyDescription`, `setMyCommands`, `setMyProfilePhoto` (multipart, JPG 512×512) и `setChatMenuButton` с типом `web_app`. Если `WEBAPP_URL` не HTTPS, кнопка меню пропускается.
 6. В Telegram отправь боту `/start` и нажми «🐉 Открыть Dragon LARP» (или кнопку меню «Играть»). Авторизация в WebApp идёт через `initData`, подпись проверяется на сервере по токену бота.
+
+### Пополнение баланса в боте (только владелец по ID)
+
+В `.env` задай `ADMIN_IDS=6646618952` — Telegram ID владельца (можно несколько ID через запятую; пустое значение отключает команду). Если переменная не задана, в `app/config.py` используется ID владельца `6646618952`.
+
+Только для этих аккаунтов работает скрытая команда `/topup` (в публичном меню `setMyCommands` её нет):
+
+- `/topup <ID> <сумма> [rub|usd]` — пополнить баланс игрока по его Telegram ID;
+- `/topup <сумма> [rub|usd]` — пополнить свой баланс.
+
+По умолчанию сумма в рублях; `$`, `usd`, «доллар» — доллары (`100$`, `$100`, `100 usd`). Поддерживаются суффиксы `к`/`k` (тысячи) и `млн`/`m` (миллионы): `/topup 5122655641 500к`, `/topup 1млн`. Максимум за раз — 1 000 000 000 ₽ в эквиваленте. Чужие аккаунты получают «⛔ Команда недоступна». Начисление атомарно, в историю пишется `topup` с `meta.source="bot"` и `admin_id`. Проверка без сети и на временной БД:
+
+```powershell
+.\.venv\Scripts\python.exe tools\admin_topup_test.py
+```
 
 > Важно: при `DEV_MODE=1` на публичном адресе кто угодно сможет войти под dev-пользователем. В продакшене всегда `DEV_MODE=0`, свой `SECRET_KEY` и HTTPS.
 >

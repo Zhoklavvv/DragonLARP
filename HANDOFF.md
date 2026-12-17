@@ -1,7 +1,7 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
 ## Запуск 17.12.2026 (текущее состояние)
-- Скрипт запущен: `run.py` (uvicorn PID 8476, порт 8000), бот `@dragonlarp_bot` в polling.
+- Скрипт запущен: `run.py` (uvicorn PID 7988, порт 8000), бот `@dragonlarp_bot` в polling.
 - Туннель: `https://varieties-village-sunset-sounds.trycloudflare.com`
   (`cloudflared` PID 11492, лог `%TEMP%\cf-tunnel3.log`), `/api/health` → 200,
   `/api/games` отдаёт `shells`; `WEBAPP_URL` в `.env` обновлён.
@@ -13,6 +13,25 @@
 - Важно: туннель и сервер живут только пока запущены `cloudflared` и `run.py`;
   после перезапуска cloudflared URL меняется — обновить `.env`, перезапустить
   `run.py` и снова выполнить `tools/bot_setup.py`.
+
+## Админ-пополнение из бота (17.12.2026)
+- В `.env` добавлен `ADMIN_IDS=6646618952`; в `app/config.py` — `ADMIN_IDS` из env
+  (по умолчанию владелец `6646618952`; пустое значение отключает команду).
+- `app/admin_ops.py`: разбор `/topup <ID> <сумма> [rub|usd]` и `/topup <сумма>`
+  (рубли по умолчанию; `$`/`usd`/«доллар» — доллары; суффиксы `к`/`k`, `млн`/`m`;
+  лимит 1 млрд ₽ за раз), форматирование ответа; `economy.admin_topup()` атомарно
+  меняет баланс и пишет `transactions.kind='topup'` (`meta.source='bot'`,
+  `admin_id`, `note`, `rate`, `amount_rub`).
+- `app/bot.py`: скрытый хендлер `/topup` только для `config.ADMIN_IDS`; остальным
+  «⛔ Команда недоступна.». В публичный `setMyCommands` команда не добавлена;
+  `/help` показывает подсказку по `/topup` только владельцу. `ADMIN_IDS` внесён
+  в `.env.example` и `.env.production.example`.
+- Проверка: `tools/admin_topup_test.py` → `ADMIN TOPUP TEST OK (parser 21, bot/db 6)`
+  (без сети, временная SQLite; чужие не могут, владелец пополняет игрока/себя,
+  транзакция `topup`, ошибки формата, `/help`). `compileall` — OK.
+- Сервер перезапущен (uvicorn PID 7988, `run.py` PID 11000), бот снова в polling
+  `@dragonlarp_bot`, туннель тот же и отвечает 200. Живая команда `/topup` из
+  Telegram владельцем не отправлялась — проверена на уровне хендлера и БД.
 
 ## Запрос
 1. Довести Mini App до постоянного запуска без домашнего ПК при нулевом бюджете:
@@ -68,7 +87,7 @@
 - Коммит `f62a452` («feat: napyorstki 3/5/8 cups, version 1.6») в `main`.
 
 ## Что работает сейчас
-- Локальный сервер: `run.py` (uvicorn PID 8476, порт 8000), БД `data/casino.db`,
+- Локальный сервер: `run.py` (uvicorn PID 7988, порт 8000), БД `data/casino.db`,
   таблица `shells_games` создана, `/api/health` 200, смоук проходит.
 - Туннель: `https://varieties-village-sunset-sounds.trycloudflare.com`
   (`cloudflared` PID 11492, лог `%TEMP%\cf-tunnel3.log`). Живёт только пока

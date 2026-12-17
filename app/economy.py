@@ -177,6 +177,49 @@ async def get_row(user_id: int) -> dict[str, Any]:
     return dict(row)
 
 
+async def admin_topup(
+    user_id: int,
+    cents: int,
+    *,
+    admin_id: int | None = None,
+    note: str = "",
+) -> dict[str, Any]:
+    """Пополнить баланс игрока (админская операция).
+
+    Атомарно меняет balance_cents и пишет транзакцию kind='topup'.
+    Возвращает before_cents / after_cents / cents / username / rate.
+    """
+    if cents <= 0:
+        raise ValueError("cents must be positive")
+    async with db.tx() as conn:
+        row = await _fetch(conn, user_id)
+        if row is None:
+            raise KeyError("user not found")
+        before = int(row["balance_cents"])
+        await conn.execute(
+            "UPDATE users SET balance_cents = balance_cents + ? WHERE id = ?",
+            (cents, user_id),
+        )
+        meta: dict[str, Any] = {
+            "label": "Пополнение баланса",
+            "source": "bot" if admin_id is not None else "admin",
+            "note": note,
+            "rate": config.USD_RUB_RATE,
+            "amount_rub": round(cents / 100 * config.USD_RUB_RATE, 2),
+        }
+        if admin_id is not None:
+            meta["admin_id"] = int(admin_id)
+        await record_tx(conn, user_id, "topup", cents, meta)
+    return {
+        "user_id": user_id,
+        "username": row.get("username"),
+        "before_cents": before,
+        "after_cents": before + cents,
+        "cents": cents,
+        "rate": config.USD_RUB_RATE,
+    }
+
+
 async def set_currency(user_id: int, currency: str) -> dict[str, Any]:
     async with db.tx() as conn:
         row = await _fetch(conn, user_id)
