@@ -152,35 +152,52 @@ async def _cmd_help(message: Message) -> None:
         "/start — открыть казино\n"
         "/play — кнопка запуска\n"
         "/balance — баланс\n"
+        "/topup СУММА [rub|usd] — пополнить свой баланс (работает в группе)\n"
         "/login КОД — подтвердить вход в приложении\n\n"
         "Виртуальная валюта, демо-режим."
     )
     if message.from_user is not None and int(message.from_user.id) in config.ADMIN_IDS:
         text += (
             "\n\nАдмин (только владелец):\n"
-            "/topup ID СУММА [rub|usd] — пополнить баланс игрока\n"
-            "/topup СУММА — пополнить свой баланс"
+            "/topup ID СУММА [rub|usd] — пополнить баланс игрока"
         )
     await message.answer(text)
 
 
 async def _cmd_topup(message: Message) -> None:
-    """Пополнение баланса по ID; доступно только config.ADMIN_IDS."""
+    """Пополнение баланса: админ — любого игрока, остальные — только себя."""
     user = message.from_user
-    if user is None or int(user.id) not in config.ADMIN_IDS:
-        await message.answer("⛔ Команда недоступна.")
+    if user is None:
         return
+    actor = int(user.id)
+    is_admin = actor in config.ADMIN_IDS
 
     try:
         req = admin_ops.parse_topup_request(
-            message.text or "", int(user.id), config.USD_RUB_RATE
+            message.text or "",
+            actor,
+            config.USD_RUB_RATE,
+            allow_target_id=is_admin,
         )
     except admin_ops.TopupError as exc:
-        await message.answer(f"⚠️ {html.escape(str(exc))}\n\n{admin_ops.TOPUP_USAGE}")
+        usage = admin_ops.TOPUP_USAGE if is_admin else admin_ops.SELF_TOPUP_USAGE
+        await message.answer(f"⚠️ {html.escape(str(exc))}\n\n{usage}")
         return
 
+    if not is_admin:
+        # Участник группы может пополнить себя, даже если ещё не открывал Mini App.
+        await economy.ensure_user(
+            {
+                "id": actor,
+                "first_name": user.first_name,
+                "username": user.username,
+            }
+        )
+
     try:
-        result = await admin_ops.apply_topup(req, int(user.id))
+        result = await admin_ops.apply_topup(
+            req, actor, source=None if is_admin else "self"
+        )
     except KeyError:
         await message.answer(
             f"❌ Игрок <code>{req.user_id}</code> не найден. "
@@ -216,6 +233,7 @@ async def start_bot() -> None:
                 BotCommand(command="start", description="Открыть казино"),
                 BotCommand(command="play", description="Кнопка запуска"),
                 BotCommand(command="balance", description="Баланс"),
+                BotCommand(command="topup", description="Пополнить баланс"),
                 BotCommand(command="help", description="Помощь"),
             ]
         )

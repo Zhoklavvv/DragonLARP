@@ -27,6 +27,8 @@ PLAYER_ID = 5122655641
 class FakeUser:
     def __init__(self, user_id: int) -> None:
         self.id = user_id
+        self.first_name = f"User{user_id}"
+        self.username = f"user{user_id}"
 
 
 class FakeMessage:
@@ -78,6 +80,23 @@ def check_parser() -> int:
     expect("/topup 500к", OWNER_ID,
            user_id=OWNER_ID, cents=555556, currency="RUB", amount=500000.0)
 
+    # Публичная форма: пополняем только вызвавшего, ID-токен не отделяется.
+    def self_expect(text: str, actor: int, **want: object) -> None:
+        nonlocal count
+        req = admin_ops.parse_topup_request(
+            text, actor, rate, allow_target_id=False
+        )
+        for key, value in want.items():
+            assert getattr(req, key) == value, (text, key, getattr(req, key), value)
+        count += 1
+
+    self_expect("/topup 500000", 999,
+                user_id=999, cents=555556, currency="RUB", amount=500000.0)
+    self_expect("/topup@dragonlarp_bot 100$", 999,
+                user_id=999, cents=10000, currency="USD", amount=100.0)
+    self_expect("/topup 1 000 000", 999,
+                user_id=999, cents=1111111, currency="RUB", amount=1000000.0)
+
     for bad in (
         "/topup",
         "/topup abc",
@@ -105,10 +124,26 @@ async def check_bot() -> int:
         "id": PLAYER_ID, "username": "vanyakiller777", "first_name": "Vanya",
     })
 
-    # 1. Чужой аккаунт не может пополнять.
+    # 1. Любой игрок пополняет себя сам (даже если ещё не открывал Mini App).
+    msg = FakeMessage(999, "/topup 100000")
+    await bot._cmd_topup(msg)
+    reply = msg.replies[-1]
+    assert "Баланс пополнен" in reply and "+$1 111.11" in reply, reply
+    row = await db.fetchone("SELECT balance_cents FROM users WHERE id = ?", (999,))
+    assert int(row["balance_cents"]) == config.START_BALANCE_CENTS + 111111
+    tx = await db.fetchone(
+        "SELECT kind, amount_cents, meta FROM transactions WHERE user_id = ? "
+        "ORDER BY id DESC LIMIT 1", (999,),
+    )
+    meta = json.loads(tx["meta"])
+    assert tx["kind"] == "topup" and meta["source"] == "self", meta
+    assert meta["admin_id"] == 999, meta
+    count += 1
+
+    # 1b. Игрок не может пополнить чужой ID, написав его первым токеном.
     msg = FakeMessage(999, f"/topup {PLAYER_ID} 500000")
     await bot._cmd_topup(msg)
-    assert msg.replies and "недоступна" in msg.replies[0].lower(), msg.replies
+    assert "Слишком большая сумма" in msg.replies[-1], msg.replies[-1]
     row = await db.fetchone("SELECT balance_cents FROM users WHERE id = ?", (PLAYER_ID,))
     assert int(row["balance_cents"]) == config.START_BALANCE_CENTS
     count += 1
@@ -156,13 +191,14 @@ async def check_bot() -> int:
     assert "⚠️" in msg.replies[-1] and "/topup" in msg.replies[-1], msg.replies[-1]
     count += 1
 
-    # 6. /help: подсказка про /topup только владельцу.
+    # 6. /help: подсказка про /topup есть у всех, админская форма — только у владельца.
     msg = FakeMessage(OWNER_ID, "/help")
     await bot._cmd_help(msg)
-    assert "/topup" in msg.replies[-1], msg.replies[-1]
+    assert "/topup ID" in msg.replies[-1], msg.replies[-1]
     msg = FakeMessage(999, "/help")
     await bot._cmd_help(msg)
-    assert "/topup" not in msg.replies[-1], msg.replies[-1]
+    assert "/topup СУММА" in msg.replies[-1], msg.replies[-1]
+    assert "/topup ID" not in msg.replies[-1], msg.replies[-1]
     count += 1
 
     await db.close()

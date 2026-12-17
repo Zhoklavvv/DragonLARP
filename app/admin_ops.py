@@ -25,6 +25,11 @@ TOPUP_USAGE = (
     "Примеры: <code>/topup 5122655641 500000</code>, "
     "<code>/topup 5122655641 100$</code>, <code>/topup 1млн</code>"
 )
+SELF_TOPUP_USAGE = (
+    "Формат: <code>/topup &lt;сумма&gt; [rub|usd]</code> — пополнить свой баланс.\n"
+    "Работает и в группе, и в личке. По умолчанию рубли; можно «500к», "
+    "«1млн», «100$», «50usd». Пример: <code>/topup 500000</code>"
+)
 
 
 class TopupError(ValueError):
@@ -120,10 +125,15 @@ def _parse_amount_token(token: str) -> tuple[float, str | None, float]:
     return value, currency, 1.0
 
 
-def parse_topup_request(text: str, actor_id: int, rate: float) -> TopupRequest:
+def parse_topup_request(
+    text: str, actor_id: int, rate: float, *, allow_target_id: bool = True
+) -> TopupRequest:
     """Разобрать текст команды /topup.
 
-    Без ID пополняется сам админ (actor_id). С ID — указанный игрок.
+    Без ID пополняется сам вызвавший (actor_id). С ID — указанный игрок,
+    но только когда allow_target_id=True (админская форма). Публичная форма
+    в группе всегда пополняет того, кто прислал команду: даже число из 6+
+    цифр рядом с суммой не должно трактоваться как чужой ID.
     Валюта: RUB по умолчанию, USD при «$»/«usd»/«доллар».
     """
     if not math.isfinite(rate) or rate <= 0:
@@ -160,7 +170,12 @@ def parse_topup_request(text: str, actor_id: int, rate: float) -> TopupRequest:
     # ID цели — первый токен от 5 цифр (реальные Telegram ID 5–10 цифр);
     # иначе сумма пишется себе, включая разряды через пробел: «/topup 1 000 000».
     user_id = actor_id
-    if len(amount_tokens) >= 2 and amount_tokens[0].isdigit() and len(amount_tokens[0]) >= 5:
+    if (
+        allow_target_id
+        and len(amount_tokens) >= 2
+        and amount_tokens[0].isdigit()
+        and len(amount_tokens[0]) >= 5
+    ):
         user_id = int(amount_tokens[0])
         amount_tokens = amount_tokens[1:]
         if user_id <= 0:
@@ -205,9 +220,11 @@ def parse_topup_request(text: str, actor_id: int, rate: float) -> TopupRequest:
     return TopupRequest(user_id=user_id, cents=cents, currency=currency, amount=amount)
 
 
-async def apply_topup(req: TopupRequest, actor_id: int) -> dict[str, Any]:
-    """Записать пополнение в БД от имени админа."""
-    return await economy.admin_topup(req.user_id, req.cents, admin_id=actor_id)
+async def apply_topup(
+    req: TopupRequest, actor_id: int, *, source: str | None = None
+) -> dict[str, Any]:
+    """Записать пополнение в БД; source='self' — пополнение игроком самого себя."""
+    return await economy.admin_topup(req.user_id, req.cents, admin_id=actor_id, source=source)
 
 
 def _usd(cents: int) -> str:

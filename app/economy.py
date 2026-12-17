@@ -183,6 +183,7 @@ async def admin_topup(
     *,
     admin_id: int | None = None,
     note: str = "",
+    source: str | None = None,
 ) -> dict[str, Any]:
     """Пополнить баланс игрока (админская операция).
 
@@ -202,7 +203,7 @@ async def admin_topup(
         )
         meta: dict[str, Any] = {
             "label": "Пополнение баланса",
-            "source": "bot" if admin_id is not None else "admin",
+            "source": source or ("bot" if admin_id is not None else "admin"),
             "note": note,
             "rate": config.USD_RUB_RATE,
             "amount_rub": round(cents / 100 * config.USD_RUB_RATE, 2),

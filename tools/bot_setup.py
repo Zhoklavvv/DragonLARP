@@ -41,6 +41,7 @@ COMMANDS = [
     {"command": "start", "description": "Открыть казино"},
     {"command": "play", "description": "Кнопка запуска"},
     {"command": "balance", "description": "Баланс"},
+    {"command": "topup", "description": "Пополнить баланс"},
     {"command": "help", "description": "Помощь"},
 ]
 
