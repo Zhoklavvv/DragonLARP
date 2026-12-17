@@ -1,7 +1,7 @@
 /* Точка входа SPA: шапка, меню, роутер. */
 
-import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js?v=20261217e";
-import { isMuted, onSoundChange, play, toggleSound } from "./sound.js?v=20261217e";
+import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js?v=20261217f";
+import { isMuted, onSoundChange, play, toggleSound } from "./sound.js?v=20261217f";
 import {
   avatarHtml,
   closeModal,
@@ -12,21 +12,21 @@ import {
   openModal,
   setActiveNav,
   toast,
-} from "./ui.js?v=20261217e";
-import * as home from "./views/home.js?v=20261217e";
-import * as slots from "./views/slots.js?v=20261217e";
-import * as slot from "./views/slot.js?v=20261217e";
-import * as plinko from "./views/plinko.js?v=20261217e";
-import * as crash from "./views/crash.js?v=20261217e";
-import * as mines from "./views/mines.js?v=20261217e";
-import * as clicker from "./views/clicker.js?v=20261217e";
-import * as profile from "./views/profile.js?v=20261217e";
-import * as stairs from "./views/stairs.js?v=20261217e";
-import * as roulette from "./views/roulette.js?v=20261217e";
-import * as coinflip from "./views/coinflip.js?v=20261217e";
-import * as shells from "./views/shells.js?v=20261217e";
-import * as cases from "./views/cases.js?v=20261217e";
-import * as upgrade from "./views/upgrade.js?v=20261217e";
+} from "./ui.js?v=20261217f";
+import * as home from "./views/home.js?v=20261217f";
+import * as slots from "./views/slots.js?v=20261217f";
+import * as slot from "./views/slot.js?v=20261217f";
+import * as plinko from "./views/plinko.js?v=20261217f";
+import * as crash from "./views/crash.js?v=20261217f";
+import * as mines from "./views/mines.js?v=20261217f";
+import * as clicker from "./views/clicker.js?v=20261217f";
+import * as profile from "./views/profile.js?v=20261217f";
+import * as stairs from "./views/stairs.js?v=20261217f";
+import * as roulette from "./views/roulette.js?v=20261217f";
+import * as coinflip from "./views/coinflip.js?v=20261217f";
+import * as shells from "./views/shells.js?v=20261217f";
+import * as cases from "./views/cases.js?v=20261217f";
+import * as upgrade from "./views/upgrade.js?v=20261217f";
 
 const VIEWS = {
   home,

@@ -1,9 +1,9 @@
 /* Stairs: 7 дорожек, 12 подъёмов, камни и кэшаут. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217e";
-import { BetControl } from "../components.js?v=20261217e";
-import { play } from "../sound.js?v=20261217e";
-import { hideGameResult, icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217e";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217f";
+import { BetControl } from "../components.js?v=20261217f";
+import { play } from "../sound.js?v=20261217f";
+import { hideGameResult, icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217f";
 
 const FALLBACK_MULTS = [1, 1.13, 1.32, 1.54, 1.8, 2.1, 2.45, 2.85, 3.33, 3.88, 4.53, 5.29, 6.17];
 

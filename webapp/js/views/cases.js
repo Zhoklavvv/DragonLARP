@@ -1,10 +1,10 @@
 /* NFT-кейсы: каталог, открытие CS2-лентой в отдельном окне, инвентарь. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217e";
-import { createGiftArtHydrator, giftArtHtml, giftPoster } from "../giftart.js?v=20261217e";
-import { play } from "../sound.js?v=20261217e";
-import storage from "../storage.js?v=20261217e";
-import { escapeHtml, icon, openModal, sleep, toast } from "../ui.js?v=20261217e";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217f";
+import { createGiftArtHydrator, giftArtHtml, giftPoster } from "../giftart.js?v=20261217f";
+import { play } from "../sound.js?v=20261217f";
+import storage from "../storage.js?v=20261217f";
+import { escapeHtml, icon, openModal, sleep, toast } from "../ui.js?v=20261217f";
 
 const RARITY_RANK = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 const REEL_CARDS = 56;
@@ -98,32 +98,38 @@ function reelCard(gift, poster, isWinner) {
     </div>`;
 }
 
-/* Общая лента прокрутки: используется и в окне открытия, и прямо в меню кейса. */
-async function spinReel(stage, { drops, posterMap, winner, duration = REEL_DURATION, hydrate, onCancel, shouldAbort }) {
+/* Общая лента прокрутки: одна лента для одиночного кейса и несколько — для пакета. */
+function reelMarkup(withHint = true) {
+  return `
+    <div class="case-reel-viewport">
+      <div class="case-reel-marker" aria-hidden="true"></div>
+      <div class="case-reel-track">__CARDS__</div>
+      <div class="case-reel-fade left" aria-hidden="true"></div>
+      <div class="case-reel-fade right" aria-hidden="true"></div>
+    </div>
+    ${withHint ? '<p class="case-reel-hint">Лента замедляется и остановится на выигрыше…</p>' : ""}`;
+}
+
+function fillReel(host, drops, posterMap, winner) {
   const cards = [];
   for (let i = 0; i < REEL_CARDS; i += 1) {
     const gift = i === REEL_WIN_INDEX ? winner : pickDrop(drops).gift;
     cards.push(reelCard(gift, posterMap.get(gift.id) || "", i === REEL_WIN_INDEX));
   }
-  stage.innerHTML = `
-    <div class="case-reel-viewport" id="caseReelViewport">
-      <div class="case-reel-marker" aria-hidden="true"></div>
-      <div class="case-reel-track" id="caseReelTrack">${cards.join("")}</div>
-      <div class="case-reel-fade left" aria-hidden="true"></div>
-      <div class="case-reel-fade right" aria-hidden="true"></div>
-    </div>
-    <p class="case-reel-hint" id="caseReelHint">Лента замедляется и остановится на выигрыше…</p>`;
-  hydrate?.();
+  host.innerHTML = reelMarkup(host.dataset.reelHint !== "0").replace("__CARDS__", cards.join(""));
+}
+
+async function animateReel(host, { duration = REEL_DURATION, onCancel, shouldAbort, tick = true }) {
   await nextFrame();
   await nextFrame();
   if (shouldAbort?.()) return false;
 
-  const viewport = stage.querySelector("#caseReelViewport");
-  const track = stage.querySelector("#caseReelTrack");
-  const hint = stage.querySelector("#caseReelHint");
+  const viewport = host.querySelector(".case-reel-viewport");
+  const track = host.querySelector(".case-reel-track");
+  const hint = host.querySelector(".case-reel-hint");
   const winnerCard = track?.querySelector("[data-winner-card]");
   const firstCard = track?.firstElementChild;
-  if (!viewport || !track || !hint || !winnerCard || !firstCard) return false;
+  if (!viewport || !track || !winnerCard || !firstCard) return false;
 
   const styles = getComputedStyle(track);
   const gap = parseFloat(styles.columnGap || styles.gap) || 0;
@@ -141,19 +147,19 @@ async function spinReel(stage, { drops, posterMap, winner, duration = REEL_DURAT
   let raf = 0;
   let lastIndex = -1;
   let lastTickAt = 0;
-  const tick = () => {
+  const ticker = () => {
     if (stopped) return;
     const left = track.getBoundingClientRect().left;
     const idx = Math.floor((centerX - left) / step);
     const tickAt = performance.now();
-    if (idx !== lastIndex && tickAt - lastTickAt >= 70) {
+    if (tick && idx !== lastIndex && tickAt - lastTickAt >= 70) {
       lastIndex = idx;
       lastTickAt = tickAt;
       play("reel");
     }
-    raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(ticker);
   };
-  raf = requestAnimationFrame(tick);
+  raf = requestAnimationFrame(ticker);
 
   let resolveCancel = null;
   const spinDone = new Promise((resolve) => {
@@ -190,8 +196,14 @@ async function spinReel(stage, { drops, posterMap, winner, duration = REEL_DURAT
   track.style.willChange = "auto";
   viewport.classList.add("is-done");
   winnerCard.classList.add("is-win");
-  hint.textContent = "Лента остановилась!";
+  if (hint) hint.textContent = "Лента остановилась!";
   return true;
+}
+
+async function spinReel(stage, { drops, posterMap, winner, duration = REEL_DURATION, hydrate, onCancel, shouldAbort }) {
+  fillReel(stage, drops, posterMap, winner);
+  hydrate?.();
+  return animateReel(stage, { duration, onCancel, shouldAbort });
 }
 
 export async function render(root) {
@@ -562,27 +574,63 @@ export async function render(root) {
       renderInventory();
 
       const best = newItems.reduce((a, b) => (b.gift.value_cents > a.gift.value_cents ? b : a), newItems[0]);
-      const spun = await spinReel(stage, {
-        drops,
-        posterMap,
-        winner: best.gift,
-        duration: chosen === 1 ? REEL_DURATION : Math.min(REEL_DURATION, 2200 + chosen * 180),
-        hydrate: () => pickerArt.hydrate(stage),
-        onCancel: (cancel) => {
-          cancelSpin = cancel;
-        },
-        shouldAbort: () => closed || disposed,
-      });
-      if (!spun) {
-        if (!closed && !disposed) fail("Не удалось построить ленту кейса");
-        return;
+      if (chosen === 1) {
+        const spun = await spinReel(stage, {
+          drops,
+          posterMap,
+          winner: best.gift,
+          hydrate: () => pickerArt.hydrate(stage),
+          onCancel: (cancel) => {
+            cancelSpin = cancel;
+          },
+          shouldAbort: () => closed || disposed,
+        });
+        if (!spun) {
+          if (!closed && !disposed) fail("Не удалось построить ленту кейса");
+          return;
+        }
+      } else {
+        /* Каждый из N кейсов крутится своей лентой одновременно на одном экране. */
+        stage.classList.add("is-multi");
+        stage.innerHTML = '<div class="case-multi-reels"></div>';
+        const wrap = stage.querySelector(".case-multi-reels");
+        const boxes = newItems.map((entry, idx) => {
+          const box = document.createElement("div");
+          box.className = "case-multi-reel";
+          box.innerHTML = `<span class="case-multi-reel-title">${icon("case", 12)} Кейс ${idx + 1}</span>`;
+          const reelStage = document.createElement("div");
+          reelStage.className = "case-multi-reel-stage";
+          reelStage.dataset.reelHint = "0";
+          fillReel(reelStage, drops, posterMap, entry.gift);
+          box.append(reelStage);
+          return box;
+        });
+        wrap.append(...boxes);
+        const reels = boxes.map((box) => box.querySelector(".case-multi-reel-stage"));
+        pickerArt.hydrate(wrap);
+        const cancels = [];
+        cancelSpin = () => cancels.forEach((fn) => fn());
+        const outcomes = await Promise.all(
+          reels.map((reelStage, idx) =>
+            animateReel(reelStage, {
+              duration: Math.min(REEL_DURATION, 2100 + chosen * 150 + idx * 70),
+              tick: idx === 0,
+              onCancel: (cancel) => cancels.push(cancel),
+              shouldAbort: () => closed || disposed,
+            }),
+          ),
+        );
+        if (!outcomes.every(Boolean)) {
+          if (!closed && !disposed) fail("Не удалось построить ленты кейсов");
+          return;
+        }
       }
       if (closed || disposed) return;
 
       const rank = RARITY_RANK[best.gift.rarity] ?? 0;
       play("reveal", { rank });
       haptic(rank >= 3 ? "success" : "light");
-      await sleep(chosen === 1 ? 620 : 360);
+      await sleep(chosen === 1 ? 620 : 520);
       if (closed || disposed) return;
 
       if (chosen === 1) {
