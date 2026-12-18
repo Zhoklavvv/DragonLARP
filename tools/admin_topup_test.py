@@ -79,6 +79,10 @@ def check_parser() -> int:
            user_id=OWNER_ID, cents=1111111, currency="RUB", amount=1000000.0)
     expect("/topup 500к", OWNER_ID,
            user_id=OWNER_ID, cents=555556, currency="RUB", amount=500000.0)
+    expect("/topup 2млрд", OWNER_ID,
+           user_id=OWNER_ID, cents=2222222222, currency="RUB", amount=2000000000.0)
+    expect("/topup 99млрд", OWNER_ID,
+           user_id=OWNER_ID, cents=110000000000, currency="RUB", amount=99000000000.0)
 
     # Публичная форма: пополняем только вызвавшего, ID-токен не отделяется.
     def self_expect(text: str, actor: int, **want: object) -> None:
@@ -96,6 +100,10 @@ def check_parser() -> int:
                 user_id=999, cents=10000, currency="USD", amount=100.0)
     self_expect("/topup 1 000 000", 999,
                 user_id=999, cents=1111111, currency="RUB", amount=1000000.0)
+    self_expect("/topup 100млрд", 999,
+                user_id=999, cents=111111111111, currency="RUB", amount=100000000000.0)
+    self_expect("/topup 100000000000", 999,
+                user_id=999, cents=111111111111, currency="RUB", amount=100000000000.0)
 
     for bad in (
         "/topup",
@@ -104,8 +112,7 @@ def check_parser() -> int:
         "/topup 5122655641 0",
         "/topup 5122655641 -5",
         "/topup 5122655641 10 usd rub",
-        "/topup 5122655641 2млрд",
-        "/topup 5122655641 99999999999",
+        "/topup 99999999999999999",  # выше безопасного предела центов
     ):
         try:
             admin_ops.parse_topup_request(bad, OWNER_ID, rate)
@@ -143,7 +150,7 @@ async def check_bot() -> int:
     # 1b. Игрок не может пополнить чужой ID, написав его первым токеном.
     msg = FakeMessage(999, f"/topup {PLAYER_ID} 500000")
     await bot._cmd_topup(msg)
-    assert "Слишком большая сумма" in msg.replies[-1], msg.replies[-1]
+    assert "Нельзя указать ID" in msg.replies[-1], msg.replies[-1]
     row = await db.fetchone("SELECT balance_cents FROM users WHERE id = ?", (PLAYER_ID,))
     assert int(row["balance_cents"]) == config.START_BALANCE_CENTS
     count += 1

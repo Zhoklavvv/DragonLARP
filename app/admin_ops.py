@@ -15,20 +15,23 @@ from typing import Any
 
 from . import config, economy
 
-MAX_TOPUP_RUB = 1_000_000_000
+# Практически безлимитно: 100 млрд ₽ ≈ 1.3e13 центов, а потолок ниже.
+# Граница — JS Number.MAX_SAFE_INTEGER; она же ниже потолка INT64 SQLite,
+# выше неё баланс теряет точность в WebApp.
+MAX_TOPUP_CENTS = (1 << 53) - 1
 
 TOPUP_USAGE = (
     "Формат:\n"
     "<code>/topup &lt;ID&gt; &lt;сумма&gt; [rub|usd]</code> — пополнить игрока\n"
     "<code>/topup &lt;сумма&gt; [rub|usd]</code> — пополнить себя\n"
-    "По умолчанию сумма в рублях. Можно писать «к»/«млн» и «$»/«usd».\n"
+    "По умолчанию сумма в рублях. Можно писать «к»/«млн»/«млрд» и «$»/«usd».\n"
     "Примеры: <code>/topup 5122655641 500000</code>, "
-    "<code>/topup 5122655641 100$</code>, <code>/topup 1млн</code>"
+    "<code>/topup 5122655641 100$</code>, <code>/topup 1млрд</code>"
 )
 SELF_TOPUP_USAGE = (
     "Формат: <code>/topup &lt;сумма&gt; [rub|usd]</code> — пополнить свой баланс.\n"
     "Работает и в группе, и в личке. По умолчанию рубли; можно «500к», "
-    "«1млн», «100$», «50usd». Пример: <code>/topup 500000</code>"
+    "«1млн», «100млрд», «100$», «50usd». Пример: <code>/topup 100млрд</code>"
 )
 
 
@@ -59,6 +62,8 @@ _MULTIPLIERS = {
     "к": 1e3, "k": 1e3, "тыс": 1e3, "тысяч": 1e3,
     "кк": 1e6, "kk": 1e6, "м": 1e6, "m": 1e6, "млн": 1e6,
     "mln": 1e6, "миллион": 1e6, "миллионов": 1e6, "million": 1e6,
+    "млрд": 1e9, "млрд.": 1e9, "b": 1e9, "bn": 1e9, "billion": 1e9,
+    "миллиард": 1e9, "миллиардов": 1e9, "миллиарда": 1e9,
 }
 _MULT_WORDS = {key: value for key, value in _MULTIPLIERS.items() if key}
 
@@ -180,8 +185,23 @@ def parse_topup_request(
         amount_tokens = amount_tokens[1:]
         if user_id <= 0:
             raise TopupError("ID игрока должен быть положительным числом.")
+    if (
+        not allow_target_id
+        and len(amount_tokens) >= 2
+        and amount_tokens[0].isdigit()
+        and len(amount_tokens[0]) >= 5
+    ):
+        raise TopupError("Нельзя указать ID игрока — пополняется только твой баланс.")
     if not amount_tokens:
         raise TopupError("Не указана сумма.")
+    # Один токен из 9+ цифр в админской форме — почти наверняка ID без суммы.
+    if (
+        allow_target_id
+        and len(amount_tokens) == 1
+        and amount_tokens[0].isdigit()
+        and len(amount_tokens[0]) >= 9
+    ):
+        raise TopupError("Не указана сумма. После ID напиши сумму, например: /topup 5122655641 500000")
 
     extra_multiplier = 1.0
     last_word = amount_tokens[-1].lower().rstrip(".")
@@ -213,9 +233,9 @@ def parse_topup_request(
 
     if cents <= 0:
         raise TopupError("Сумма слишком маленькая.")
-    max_cents = round(MAX_TOPUP_RUB / rate * 100)
-    if cents > max_cents:
-        raise TopupError("Слишком большая сумма — максимум 1 000 000 000 ₽ за раз.")
+    if cents > MAX_TOPUP_CENTS:
+        limit_rub = f"{MAX_TOPUP_CENTS / 100 * rate:,.0f}".replace(",", " ")
+        raise TopupError(f"Сумма больше безопасного предела: ~{limit_rub} ₽ за раз.")
 
     return TopupRequest(user_id=user_id, cents=cents, currency=currency, amount=amount)
 
