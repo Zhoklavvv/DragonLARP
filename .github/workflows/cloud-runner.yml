@@ -103,6 +103,18 @@ jobs:
             sleep 2
           done
           curl -fsS http://127.0.0.1:8000/api/health
+
+          # DNS/cloudflared иногда регистрируется с задержкой — ждём до 60 секунд.
+          TUNNEL_OK=0
+          for i in $(seq 1 30); do
+            if curl -fsS "$URL/api/health" >/dev/null 2>&1; then TUNNEL_OK=1; break; fi
+            sleep 2
+          done
+          if [ "$TUNNEL_OK" -ne 1 ]; then
+            echo "tunnel health check failed" >&2
+            tail -n 20 logs/cloudflared.log
+            exit 1
+          fi
           curl -fsS "$URL/api/health"
 
           # setMyName может упернуться в лимит Telegram — это не мешает кнопке и командам.
