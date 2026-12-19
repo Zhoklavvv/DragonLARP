@@ -50,7 +50,7 @@ function expectError(fn, status, label) {
 const boot = engine.boot();
 eq(boot.config.rate, 90, "курс рубля из конфига");
 eq(boot.config.start_balance_cents, 12500, "стартовый баланс $125");
-eq(boot.games.slots.length, 6, "шесть автоматов");
+eq(boot.games.slots.length, 10, "десять автоматов");
 ok(boot.me.offline === true, "профиль помечен как автономный");
 eq(boot.me.balance_cents, 12500, "баланс после старта");
 

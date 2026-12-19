@@ -1,9 +1,9 @@
 /* Напёрстки: 3, 5 или 8 чаш, шарик под одной, ставка и выбор чаши. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217g";
-import { BetControl } from "../components.js?v=20261217g";
-import { play } from "../sound.js?v=20261217g";
-import { hideGameResult, icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217g";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217h";
+import { BetControl } from "../components.js?v=20261217h";
+import { play } from "../sound.js?v=20261217h";
+import { hideGameResult, icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217h";
 
 const FALLBACK_OPTIONS = [
   { cups: 3, multiplier: 2.91, chance: 1 / 3 },

@@ -155,9 +155,10 @@ cdp.on((msg) => {
     );
   }
   if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error") {
-    /* 404 на /api/config — это и есть проверка «сервера нет»: не считаем ошибкой. */
-    if (!String(msg.params.entry.url || "").includes("/api/config")) {
-      pageErrors.push(msg.params.entry.text);
+    /* 404 на /api/config — проверка «сервера нет»; Telegram WebApp в офлайне не нужен. */
+    const url = String(msg.params.entry.url || "");
+    if (!url.includes("/api/config") && !url.includes("telegram-web-app.js")) {
+      pageErrors.push(`${msg.params.entry.text} [${url || "no url"}]`);
     }
   }
 });
@@ -341,9 +342,13 @@ const catalogCheck = await evaluate(`(async () => {
   location.hash = "#/upgrade";
   await sleep(500);
   const targets = Array.from(document.querySelectorAll("[data-target]")).map((el) => el.dataset.target);
+  location.hash = "#/slots";
+  await sleep(500);
+  const slots = Array.from(document.querySelectorAll(".slot-grid-item")).length;
+  const names = Array.from(document.querySelectorAll(".slot-grid-item")).map((el) => el.textContent.trim());
   location.hash = "#/home";
   await sleep(200);
-  return { cases, targets };
+  return { cases, targets, slots, names };
 })()`);
 for (const id of ["sweet", "craft", "premium"]) {
   if (!catalogCheck.cases.includes(id)) fail(`кейс ${id} отсутствует в каталоге`);
@@ -351,7 +356,11 @@ for (const id of ["sweet", "craft", "premium"]) {
 for (const id of ["hypnolollipop", "artisanbrick", "preciouspeach"]) {
   if (!catalogCheck.targets.includes(id)) fail(`подарок ${id} недоступен как цель апгрейда`);
 }
-console.log(`Каталог: кейсов ${catalogCheck.cases.length}, целей апгрейда ${catalogCheck.targets.length}`);
+if (catalogCheck.slots !== 10) fail(`автоматов ${catalogCheck.slots}, ожидалось 10`);
+for (const name of ["The Dog House", "Big Bass Bonanza", "Gates of Olympus 1000", "Wild West Gold"]) {
+  if (!catalogCheck.names.some((text) => text.includes(name))) fail(`автомат ${name} отсутствует в каталоге`);
+}
+console.log(`Каталог: кейсов ${catalogCheck.cases.length}, целей апгрейда ${catalogCheck.targets.length}, автоматов ${catalogCheck.slots}`);
 
 for (const action of report.actions) {
   console.log(

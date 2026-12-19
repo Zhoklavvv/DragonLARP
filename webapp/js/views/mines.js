@@ -1,9 +1,9 @@
 /* Miner (Mines): 5×5, мины, множители, кэшаут. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217g";
-import { BetControl } from "../components.js?v=20261217g";
-import { play } from "../sound.js?v=20261217g";
-import { icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217g";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217h";
+import { BetControl } from "../components.js?v=20261217h";
+import { play } from "../sound.js?v=20261217h";
+import { icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217h";
 
 export async function render(root) {
   let game = null;

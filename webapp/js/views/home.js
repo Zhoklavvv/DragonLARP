@@ -1,8 +1,8 @@
 /* Главная страница: баннер, слоты, Dragon Games. */
 
-import { fmt, store } from "../api.js?v=20261217g";
-import { GAME_CARDS, gameCard, slotCard } from "../components.js?v=20261217g";
-import { icon } from "../ui.js?v=20261217g";
+import { fmt, store } from "../api.js?v=20261217h";
+import { GAME_CARDS, gameCard, slotCard } from "../components.js?v=20261217h";
+import { icon } from "../ui.js?v=20261217h";
 
 const SLIDES = [
   {
@@ -20,7 +20,7 @@ const SLIDES = [
     badge: "Оригинальный слот",
     title: 'Sugar <span class="accent">Megarush</span>',
     text: "Карамельное поле 7×7: кластеры от 10 символов платят в любом месте. Более 60% спинов с выигрышем.",
-    meta: "6 автоматов · scatter pays 10+",
+    meta: "10 автоматов · scatter pays 10+",
     cta: "Крутить",
     href: "#/slot/sugar",
     art: ["🍬", "🍭", "🧸"],

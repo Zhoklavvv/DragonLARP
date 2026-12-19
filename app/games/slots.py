@@ -82,6 +82,38 @@ SLOT_DEFS: list[dict[str, Any]] = [
         "tagline": "Клевер удачи и большие кластеры",
         "symbols": ["🍋", "🍒", "🔔", "🪙", "🍀", "💎", "⭐", "🌈", "👑"],
     },
+    {
+        "id": "doghouse",
+        "name": "The Dog House",
+        "provider": "Dragon Soft",
+        "theme": "dogs",
+        "tagline": "Псы удачи и scatter-pay 7×7",
+        "symbols": ["🦴", "🐶", "🐕", "🐩", "🦮", "🐕‍🦺", "🏠", "⭐", "👑"],
+    },
+    {
+        "id": "bigbass",
+        "name": "Big Bass Bonanza",
+        "provider": "Dragon Soft",
+        "theme": "fishing",
+        "tagline": "Рыбалка на big wins 7×7",
+        "symbols": ["🐟", "🎣", "🪣", "🐠", "🦑", "💧", "💰", "🎣", "👑"],
+    },
+    {
+        "id": "olympus1000",
+        "name": "Gates of Olympus 1000",
+        "provider": "Dragon Soft",
+        "theme": "storm",
+        "tagline": "Молнии Зевса в thousand-версии",
+        "symbols": ["💎", "🏺", "🦉", "🛡️", "🔱", "⚡", "🌩️", "🌟", "👑"],
+    },
+    {
+        "id": "westgold",
+        "name": "Wild West Gold",
+        "provider": "Dragon Soft",
+        "theme": "west",
+        "tagline": "Золото Дикого Запада 7×7",
+        "symbols": ["🤠", "🐎", "🌵", "🪙", "🔫", "🧨", "⭐", "💰", "👑"],
+    },
 ]
 
 SLOTS_BY_ID = {slot["id"]: slot for slot in SLOT_DEFS}

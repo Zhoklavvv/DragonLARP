@@ -1,5 +1,22 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
+## Новые слоты (19.12.2026)
+- Добавлено 4 автомата в той же механике 7×7 scatter-pay, RTP 96.03%:
+  `doghouse` The Dog House (тема dogs), `bigbass` Big Bass Bonanza (fishing),
+  `olympus1000` Gates of Olympus 1000 (storm), `westgold` Wild West Gold (west).
+  Всего 10 автоматов. Провайдер в каталоге — `Dragon Soft`: это демо-клоны с
+  собственной эмодзи-графикой и математикой, не официальные игры Pragmatic Play.
+- Темы оформления добавлены в `webapp/css/home.css`.
+- `tools/gen_offline_data.py` перегенерировал `data.js` (72 421 байт).
+- Версия кеша `20261217g` → `20261217h`. Тесты обновлены: `offline_test.mjs`
+  ожидает 10 автоматов, `offline_browser_test.mjs` проверяет наличие новых
+  слотов в каталоге; `offline_browser_test.mjs` теперь игнорирует внешний
+  `telegram-web-app.js` в офлайн-режиме (таймаут сети без WARP).
+- Проверки: `offline_test.mjs` 427/0, `offline_browser_test.mjs` — `OFFLINE BROWSER OK`,
+  каталог: 7 кейсов / 25 целей апгрейда / 10 автоматов.
+- **Важно:** облачный раннер подхватит новый код со следующего цикла Actions;
+  кнопка меню должна обновиться на `?v=20261217h` сама.
+
 ## Работа без ПК через GitHub Actions (19.12.2026)
 - Добавлен workflow `.github/workflows/cloud-runner.yml` (закоммичен и запушен,
   `2317461`): каждые 5 часов поднимает на ubuntu-latest cloudflared + `run.py`

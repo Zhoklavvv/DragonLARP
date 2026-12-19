@@ -8,8 +8,8 @@ import {
   minBet,
   parseAmount,
   toCents,
-} from "./api.js?v=20261217g";
-import { escapeHtml, icon } from "./ui.js?v=20261217g";
+} from "./api.js?v=20261217h";
+import { escapeHtml, icon } from "./ui.js?v=20261217h";
 
 export function slotCard(slot, { large = false } = {}) {
   const syms = slot.symbols;
@@ -121,7 +121,7 @@ export const GAME_CARDS = [
   {
     id: "slots",
     name: "Слоты 7×7",
-    desc: "6 автоматов · scatter pays",
+    desc: "10 автоматов · scatter pays",
     href: "#/slots",
     theme: "slots",
     badge: "Хит",

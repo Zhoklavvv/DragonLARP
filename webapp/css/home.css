@@ -279,6 +279,18 @@
 .theme-clover .slot-art,
 .slot-cabinet.theme-clover,
 .game-cover-mini.theme-clover { background: linear-gradient(135deg, #1d9a5b 0%, #5cc94f 52%, #f4c430 100%); }
+.theme-dogs .slot-art,
+.slot-cabinet.theme-dogs,
+.game-cover-mini.theme-dogs { background: linear-gradient(135deg, #8a5a2b 0%, #c98a3e 52%, #f3c46a 100%); }
+.theme-fishing .slot-art,
+.slot-cabinet.theme-fishing,
+.game-cover-mini.theme-fishing { background: linear-gradient(135deg, #0d4f7c 0%, #1688a8 52%, #6fd3d8 100%); }
+.theme-storm .slot-art,
+.slot-cabinet.theme-storm,
+.game-cover-mini.theme-storm { background: linear-gradient(135deg, #1b1f6b 0%, #4a3bc4 52%, #ffd23f 100%); }
+.theme-west .slot-art,
+.slot-cabinet.theme-west,
+.game-cover-mini.theme-west { background: linear-gradient(135deg, #6b3a1c 0%, #b46b2e 52%, #e8b45c 100%); }
 .theme-plinko .slot-art,
 .game-cover-mini.theme-plinko { background: linear-gradient(135deg, #ffe29a, #ffb000 65%, #ff8a00); }
 .theme-crash .slot-art,
