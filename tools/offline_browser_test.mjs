@@ -157,7 +157,11 @@ cdp.on((msg) => {
   if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error") {
     /* 404 на /api/config — проверка «сервера нет»; Telegram WebApp в офлайне не нужен. */
     const url = String(msg.params.entry.url || "");
-    if (!url.includes("/api/config") && !url.includes("telegram-web-app.js")) {
+    if (
+      !url.includes("/api/config")
+      && !url.includes("telegram-web-app.js")
+      && !url.includes("demogamesfree.pragmaticplay.net")
+    ) {
       pageErrors.push(`${msg.params.entry.text} [${url || "no url"}]`);
     }
   }
@@ -356,11 +360,27 @@ for (const id of ["sweet", "craft", "premium"]) {
 for (const id of ["hypnolollipop", "artisanbrick", "preciouspeach"]) {
   if (!catalogCheck.targets.includes(id)) fail(`подарок ${id} недоступен как цель апгрейда`);
 }
-if (catalogCheck.slots !== 10) fail(`автоматов ${catalogCheck.slots}, ожидалось 10`);
-for (const name of ["The Dog House", "Big Bass Bonanza", "Gates of Olympus 1000", "Wild West Gold"]) {
-  if (!catalogCheck.names.some((text) => text.includes(name))) fail(`автомат ${name} отсутствует в каталоге`);
+if (catalogCheck.slots !== 4) fail(`демо-автоматов ${catalogCheck.slots}, ожидалось 4`);
+for (const name of ["The Dog House", "Gates of Olympus", "Sweet Bonanza", "Sweet Bonanza Xmas 2500"]) {
+  if (!catalogCheck.names.some((text) => text.includes(name))) fail(`демо ${name} отсутствует в каталоге`);
 }
-console.log(`Каталог: кейсов ${catalogCheck.cases.length}, целей апгрейда ${catalogCheck.targets.length}, автоматов ${catalogCheck.slots}`);
+const notice = await evaluate(`document.querySelector(".pragmatic-notice")?.textContent || ""`);
+if (!/не влия/i.test(notice)) fail("нет пометки, что демо не влияет на баланс");
+console.log(`Каталог: кейсов ${catalogCheck.cases.length}, целей апгрейда ${catalogCheck.targets.length}, демо-автоматов ${catalogCheck.slots}`);
+
+const demoModal = await evaluate(`(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  location.hash = "#/slots";
+  await sleep(500);
+  document.querySelector("[data-demo='doghouse']")?.click();
+  await sleep(300);
+  const frame = document.querySelector(".demo-slot-frame");
+  const note = document.querySelector(".demo-slot-note")?.textContent || "";
+  document.querySelector("[data-demo-close]")?.click();
+  return { url: frame?.src || "", note };
+})()`);
+if (!demoModal.url.includes("vs20doghouse")) fail(`демо-фрейм не открылся: ${demoModal.url}`);
+if (!/не влияет/i.test(demoModal.note)) fail("в окне демо нет пометки про баланс");
 
 for (const action of report.actions) {
   console.log(

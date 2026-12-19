@@ -11,11 +11,11 @@ import {
   parseAmount,
   store,
   toCents,
-} from "../api.js?v=20261217h";
-import { createGiftArtHydrator, giftArtHtml } from "../giftart.js?v=20261217h";
-import { play } from "../sound.js?v=20261217h";
-import storage from "../storage.js?v=20261217h";
-import { escapeHtml, icon, sleep, toast } from "../ui.js?v=20261217h";
+} from "../api.js?v=20261217i";
+import { createGiftArtHydrator, giftArtHtml } from "../giftart.js?v=20261217i";
+import { play } from "../sound.js?v=20261217i";
+import storage from "../storage.js?v=20261217i";
+import { escapeHtml, icon, sleep, toast } from "../ui.js?v=20261217i";
 
 export async function render(root) {
   let catalog;

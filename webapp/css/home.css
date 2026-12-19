@@ -544,3 +544,49 @@
 .catalog-fact b { font-size: 13.5px; }
 .catalog-fact p { margin-top: 3px; color: #70707c; font-size: 12.5px; line-height: 1.5; }
 .catalog-fact code { padding: 1px 5px; border-radius: 5px; background: #ececf0; font-size: 11.5px; }
+
+/* Демо-слоты Pragmatic Play: открываются в iframe, баланс не участвует. */
+.pragmatic-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 4px 0 16px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px solid #f0d089;
+  background: linear-gradient(135deg, #fff6dd, #fffdf6);
+  color: #6a4a09;
+}
+.pragmatic-notice > .ic { flex: none; margin-top: 2px; color: #d18b00; }
+.pragmatic-notice b { font-size: 13.5px; }
+.pragmatic-notice p { margin-top: 3px; font-size: 12.5px; line-height: 1.5; color: #7a6030; }
+.demo-slot-card { cursor: pointer; transition: transform 0.16s, box-shadow 0.16s; }
+.demo-slot-card:hover { transform: translateY(-3px); box-shadow: 0 16px 30px rgba(16, 16, 22, 0.18); }
+.demo-slot-art {
+  display: grid;
+  place-items: center;
+  height: 118px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+  font-size: 62px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.demo-slot-card h3 { font-size: 15px; }
+.demo-slot-card p { margin-top: 3px; color: #74747f; font-size: 12px; }
+.demo-slot-open { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: #b06f00; font-size: 12px; font-weight: 800; }
+
+.modal-demo-slot { width: min(1100px, 100%); }
+.demo-slot-modal { padding: 16px; }
+.demo-slot-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.demo-slot-kicker { color: #b06f00; font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.demo-slot-head h2 { margin-top: 4px; font-family: var(--font-display); font-size: 20px; }
+.demo-slot-note { margin: 9px 0 12px; color: #7a6030; font-size: 12px; font-weight: 700; }
+.demo-slot-frame-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0d0d10;
+}
+.demo-slot-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }

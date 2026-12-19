@@ -8,8 +8,8 @@ import {
   minBet,
   parseAmount,
   toCents,
-} from "./api.js?v=20261217h";
-import { escapeHtml, icon } from "./ui.js?v=20261217h";
+} from "./api.js?v=20261217i";
+import { escapeHtml, icon } from "./ui.js?v=20261217i";
 
 export function slotCard(slot, { large = false } = {}) {
   const syms = slot.symbols;
@@ -120,12 +120,12 @@ export const GAME_CARDS = [
   },
   {
     id: "slots",
-    name: "Слоты 7×7",
-    desc: "10 автоматов · scatter pays",
+    name: "Слоты Pragmatic",
+    desc: "4 демо · не влияют на баланс",
     href: "#/slots",
     theme: "slots",
-    badge: "Хит",
-    art: ["🍬", "🍭"],
+    badge: "Демо",
+    art: ["🐶", "⚡"],
   },
   {
     id: "santa",

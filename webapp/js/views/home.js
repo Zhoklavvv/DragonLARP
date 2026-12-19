@@ -1,29 +1,39 @@
 /* Главная страница: баннер, слоты, Dragon Games. */
 
-import { fmt, store } from "../api.js?v=20261217h";
-import { GAME_CARDS, gameCard, slotCard } from "../components.js?v=20261217h";
-import { icon } from "../ui.js?v=20261217h";
+import { fmt, store } from "../api.js?v=20261217i";
+import { GAME_CARDS, gameCard } from "../components.js?v=20261217i";
+import { icon } from "../ui.js?v=20261217i";
 
 const SLIDES = [
   {
-    key: "santa",
-    badge: "Сезонный хит",
-    title: 'Book of <span class="accent">Santa</span> 2',
-    text: "Праздничный scatter-pay 7×7. Собирай 10+ одинаковых символов в любом месте поля.",
-    meta: "RTP 96.03% · макс. выплата символа ×974",
-    cta: "Играть",
-    href: "#/slot/santa",
-    art: ["🎅", "🎁", "📖"],
+    key: "doghouse",
+    badge: "Демо Pragmatic",
+    title: 'The <span class="accent">Dog House</span>',
+    text: "Настоящий слот Pragmatic Play с собаками. Открывается в демо-режиме провайдера.",
+    meta: "Не влияет на игровой баланс",
+    cta: "Открыть",
+    href: "#/slots",
+    art: ["🐶", "🦴", "🏠"],
   },
   {
-    key: "sugar",
-    badge: "Оригинальный слот",
-    title: 'Sugar <span class="accent">Megarush</span>',
-    text: "Карамельное поле 7×7: кластеры от 10 символов платят в любом месте. Более 60% спинов с выигрышем.",
-    meta: "10 автоматов · scatter pays 10+",
-    cta: "Крутить",
-    href: "#/slot/sugar",
-    art: ["🍬", "🍭", "🧸"],
+    key: "olympus",
+    badge: "Демо Pragmatic",
+    title: 'Gates of <span class="accent">Olympus</span>',
+    text: "Зевс, молнии и множители в официальном демо Pragmatic Play.",
+    meta: "Не влияет на игровой баланс",
+    cta: "Открыть",
+    href: "#/slots",
+    art: ["⚡", "🔱", "🌟"],
+  },
+  {
+    key: "bonanza",
+    badge: "Демо Pragmatic",
+    title: 'Sweet <span class="accent">Bonanza</span>',
+    text: "Фруктовая бомба от Pragmatic Play — в демо-режиме, на виртуальные кредиты.",
+    meta: "Не влияет на игровой баланс",
+    cta: "Открыть",
+    href: "#/slots",
+    art: ["🍇", "🍓", "🍬"],
   },
   {
     key: "clicker",
@@ -38,9 +48,6 @@ const SLIDES = [
 ];
 
 export async function render(root) {
-  const slots = store.games?.slots || [];
-  const topSlots = [...slots].reverse();
-
   root.innerHTML = `
     <section class="hero" id="hero" aria-label="Промо-баннеры">
       <div class="hero-track">
@@ -64,19 +71,6 @@ export async function render(root) {
       <button class="hero-arrow hero-next" type="button" aria-label="Следующий баннер">${icon("back", 22)}</button>
       <div class="hero-dots">
         ${SLIDES.map((_, i) => `<button type="button" class="${i === 0 ? "active" : ""}" data-dot="${i}" aria-label="Слайд ${i + 1}"></button>`).join("")}
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="section-head">
-        <div>
-          <h2>Слоты</h2>
-          <span class="meta">${slots.length} автоматов · RTP 96.03% · scatter pays 10+</span>
-        </div>
-        <a class="btn btn-primary btn-sm" href="#/slots">Играть ${icon("arrow", 15)}</a>
-      </div>
-      <div class="hscroll">
-        ${slots.map((s) => slotCard(s)).join("")}
       </div>
     </section>
 
@@ -109,13 +103,14 @@ export async function render(root) {
     <section class="section">
       <div class="section-head">
         <div>
-          <h2>Топ автоматов</h2>
-          <span class="meta">Все слоты с RTP 96.03%</span>
+          <h2>Демо-слоты Pragmatic</h2>
+          <span class="meta">4 автомата · не влияют на игровой баланс</span>
         </div>
-        <a class="btn btn-ghost btn-sm" href="#/slots">Все слоты ${icon("arrow", 15)}</a>
+        <a class="btn btn-ghost btn-sm" href="#/slots">Все демо ${icon("arrow", 15)}</a>
       </div>
-      <div class="hscroll">
-        ${topSlots.map((s) => slotCard(s)).join("")}
+      <div class="pragmatic-notice">
+        ${icon("bolt", 18)}
+        <div><b>Демо без ставок.</b><p>Слоты открываются на сайте провайдера, используют его виртуальные кредиты и не влияют на игровой баланс.</p></div>
       </div>
     </section>
   `;
