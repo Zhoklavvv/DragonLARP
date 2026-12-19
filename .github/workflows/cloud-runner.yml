@@ -1,0 +1,130 @@
+# Dragon LARP без домашнего ПК: поднимает сервер + бота + туннель на GitHub Actions.
+#
+# Публичный репозиторий имеет неограниченные минуты Actions, поэтому задание
+# живёт ~4 ч 50 мин и перезапускается каждые 5 часов. База данных хранится
+# в кеше Actions и восстанавливается при следующем запуске.
+#
+# Требуется один секрет репозитория: BOT_TOKEN (уже задан).
+# Aдрес Mini App меняется при каждом запуске — бот_setup обновляет кнопку меню.
+# Между циклами бывает до ~10 минут недоступности.
+
+name: Cloud Dragon LARP (no PC)
+
+on:
+  schedule:
+    - cron: "3 */5 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Сколько минут держать онлайн (для быстрой проверки)"
+        required: false
+        default: "290"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: cloud-dragon-runner
+  cancel-in-progress: false
+
+jobs:
+  serve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore database from cache
+        uses: actions/cache@v4
+        with:
+          path: data/casino.db
+          key: dragon-db-${{ github.run_id }}
+          restore-keys: |
+            dragon-db-
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Download cloudflared
+        run: |
+          curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x cloudflared
+
+      - name: Start tunnel, server and bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: |
+          set -eu
+          mkdir -p data logs
+
+          ./cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate > logs/cloudflared.log 2>&1 &
+          echo $! > logs/cloudflared.pid
+
+          URL=""
+          for i in $(seq 1 60); do
+            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' logs/cloudflared.log | head -n 1 || true)
+            if [ -n "$URL" ]; then break; fi
+            sleep 2
+          done
+          if [ -z "$URL" ]; then
+            cat logs/cloudflared.log
+            echo "cloudflared URL not found" >&2
+            exit 1
+          fi
+          echo "Tunnel: $URL"
+
+          cat > .env <<EOF
+          BOT_TOKEN=$BOT_TOKEN
+          BOT_USERNAME=dragonlarp_bot
+          WEBAPP_URL=$URL
+          DEV_MODE=0
+          HOST=127.0.0.1
+          PORT=8000
+          DATABASE_PATH=data/casino.db
+          USD_RUB_RATE=90
+          START_BALANCE_CENTS=12500
+          ADMIN_IDS=6646618952
+          EOF
+          chmod 600 .env
+
+          python run.py > logs/server.log 2>&1 &
+          echo $! > logs/server.pid
+
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/api/health >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8000/api/health
+          curl -fsS "$URL/api/health"
+
+          # setMyName может упернуться в лимит Telegram — это не мешает кнопке и командам.
+          python tools/bot_setup.py || true
+
+      - name: Keep the game online
+        run: |
+          for i in $(seq 1 ${{ inputs.minutes || '290' }}); do
+            sleep 60
+            if ! curl -fsS http://127.0.0.1:8000/api/health >/dev/null 2>&1; then
+              echo "health check $i failed"
+            fi
+          done
+
+      - name: Stop processes and flush database
+        if: always()
+        run: |
+          if [ -f logs/server.pid ]; then
+            kill "$(cat logs/server.pid)" 2>/dev/null || true
+          fi
+          if [ -f logs/cloudflared.pid ]; then
+            kill "$(cat logs/cloudflared.pid)" 2>/dev/null || true
+          fi
+          sleep 5
+          tail -n 20 logs/server.log || true
