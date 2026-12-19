@@ -139,4 +139,8 @@ jobs:
             kill "$(cat logs/cloudflared.pid)" 2>/dev/null || true
           fi
           sleep 5
+          # Гарантированно сливаем WAL в основной файл перед сохранением кеша.
+          if [ -f data/casino.db ]; then
+            python -c "import sqlite3; c=sqlite3.connect('data/casino.db'); c.execute('PRAGMA wal_checkpoint(TRUNCATE)'); c.close()" || true
+          fi
           tail -n 20 logs/server.log || true
