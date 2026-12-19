@@ -2,7 +2,10 @@
    Играют на стороне провайдера с его виртуальными кредитами:
    баланс Dragon LARP здесь не списывается и не пополняется. */
 
-import { escapeHtml, icon, openModal } from "../ui.js?v=20261217i";
+import { escapeHtml, icon, openModal } from "../ui.js?v=20261217j";
+
+const GAME_URL = (symbol) =>
+  `https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=${symbol}&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB`;
 
 const DEMOS = [
   {
@@ -11,7 +14,26 @@ const DEMOS = [
     subtitle: "Собаки · Pragmatic Play",
     emoji: "🐶",
     theme: "dogs",
-    url: "https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=vs20doghouse&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB",
+    cover: "https://www.pragmaticplay.com/wp-content/uploads/2019/02/The-Dog-HouseT_339x180px-1-1.png",
+    url: GAME_URL("vs20doghouse"),
+  },
+  {
+    id: "doghouse-megaways",
+    name: "The Dog House Megaways",
+    subtitle: "Собаки · Megaways",
+    emoji: "🐕",
+    theme: "dogs",
+    cover: "https://www.pragmaticplay.com/wp-content/uploads/2020/07/DOHO_MegawaysT_EN_339x180.png",
+    url: GAME_URL("vswaysdogs"),
+  },
+  {
+    id: "doghouse-multihold",
+    name: "The Dog House Multihold",
+    subtitle: "Собаки · Multihold",
+    emoji: "🦮",
+    theme: "dogs",
+    cover: "/assets/slots/doghouse-multihold.png",
+    url: GAME_URL("vs20doghousemh"),
   },
   {
     id: "olympus",
@@ -19,7 +41,8 @@ const DEMOS = [
     subtitle: "Зевс · Pragmatic Play",
     emoji: "⚡",
     theme: "storm",
-    url: "https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=vs20olympgate&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB",
+    cover: "/assets/slots/olympus.png",
+    url: GAME_URL("vs20olympgate"),
   },
   {
     id: "bonanza",
@@ -27,7 +50,8 @@ const DEMOS = [
     subtitle: "Фрукты · Pragmatic Play",
     emoji: "🍇",
     theme: "fruit",
-    url: "https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=vs20fruitsw&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB",
+    cover: "https://www.pragmaticplay.com/wp-content/uploads/2019/03/Sweet-BonanzaT_Thumb_339x180-3.png",
+    url: GAME_URL("vs20fruitsw"),
   },
   {
     id: "bonanza-xmas",
@@ -35,7 +59,8 @@ const DEMOS = [
     subtitle: "Рождество · Pragmatic Play",
     emoji: "🎄",
     theme: "santa",
-    url: "https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=vs20swbxms2500&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB",
+    cover: "/assets/slots/bonanza-xmas.png",
+    url: GAME_URL("vs20swbxms2500"),
   },
 ];
 
@@ -44,7 +69,7 @@ export async function render(root) {
     <div class="page-head">
       <div>
         <h1>Слоты Pragmatic</h1>
-        <p>4 официальных демо-автомата · играют на виртуальные кредиты провайдера</p>
+        <p>6 официальных демо-автоматов · играют на виртуальные кредиты провайдера</p>
       </div>
     </div>
 
@@ -60,7 +85,10 @@ export async function render(root) {
       ${DEMOS.map(
         (d) => `
         <article class="slot-grid-item demo-slot-card theme-${d.theme}" data-demo="${d.id}" role="button" tabindex="0">
-          <div class="demo-slot-art"><span>${d.emoji}</span></div>
+          <div class="demo-slot-art">
+            <span class="demo-slot-emoji">${d.emoji}</span>
+            <img class="demo-slot-cover" src="${escapeHtml(d.cover)}" alt="" loading="lazy" onerror="this.remove()">
+          </div>
           <h3>${escapeHtml(d.name)}</h3>
           <p>${escapeHtml(d.subtitle)}</p>
           <span class="demo-slot-open">${icon("spark", 15)} Открыть демо</span>
@@ -109,5 +137,6 @@ function openDemo(demo) {
     </div>`,
     { className: "modal-demo-slot" },
   );
+  modal.overlay.classList.add("demo-fullscreen-overlay");
   modal.overlay.querySelector("[data-demo-close]")?.addEventListener("click", modal.close);
 }

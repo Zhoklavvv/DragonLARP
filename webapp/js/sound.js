@@ -1,7 +1,7 @@
 /* Синтезированные звуковые эффекты на WebAudio: без внешних файлов.
    Звук выключен по умолчанию? Нет — включён, но переключатель запоминается. */
 
-import storage from "./storage.js?v=20261217i";
+import storage from "./storage.js?v=20261217j";
 
 const MUTE_KEY = "dm_sound_muted";
 const listeners = new Set();

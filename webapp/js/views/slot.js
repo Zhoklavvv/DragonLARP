@@ -1,9 +1,9 @@
 /* Игровой экран слота 7×7: компактный автомат, прокрутка барабанов, выигрышные подсветки. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217i";
-import { BetControl } from "../components.js?v=20261217i";
-import { play } from "../sound.js?v=20261217i";
-import { escapeHtml, icon, showGameResult, sleep, toast, winKicker } from "../ui.js?v=20261217i";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217j";
+import { BetControl } from "../components.js?v=20261217j";
+import { play } from "../sound.js?v=20261217j";
+import { escapeHtml, icon, showGameResult, sleep, toast, winKicker } from "../ui.js?v=20261217j";
 
 const SPARK_COLORS = ["#ffe27a", "#ffb000", "#ff6fb0", "#6fe0ff", "#8dff9a", "#ffffff"];
 const STAR_GLYPHS = ["✦", "★", "◆", "●", "7", "$", "✧"];

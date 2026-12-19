@@ -360,8 +360,8 @@ for (const id of ["sweet", "craft", "premium"]) {
 for (const id of ["hypnolollipop", "artisanbrick", "preciouspeach"]) {
   if (!catalogCheck.targets.includes(id)) fail(`подарок ${id} недоступен как цель апгрейда`);
 }
-if (catalogCheck.slots !== 4) fail(`демо-автоматов ${catalogCheck.slots}, ожидалось 4`);
-for (const name of ["The Dog House", "Gates of Olympus", "Sweet Bonanza", "Sweet Bonanza Xmas 2500"]) {
+if (catalogCheck.slots !== 6) fail(`демо-автоматов ${catalogCheck.slots}, ожидалось 6`);
+for (const name of ["The Dog House", "The Dog House Megaways", "The Dog House Multihold", "Gates of Olympus", "Sweet Bonanza", "Sweet Bonanza Xmas 2500"]) {
   if (!catalogCheck.names.some((text) => text.includes(name))) fail(`демо ${name} отсутствует в каталоге`);
 }
 const notice = await evaluate(`document.querySelector(".pragmatic-notice")?.textContent || ""`);
@@ -376,11 +376,15 @@ const demoModal = await evaluate(`(async () => {
   await sleep(300);
   const frame = document.querySelector(".demo-slot-frame");
   const note = document.querySelector(".demo-slot-note")?.textContent || "";
+  const fullscreen = Boolean(document.querySelector(".demo-fullscreen-overlay .modal-demo-slot"));
+  const cover = Boolean(document.querySelector(".demo-slot-card .demo-slot-cover"));
   document.querySelector("[data-demo-close]")?.click();
-  return { url: frame?.src || "", note };
+  return { url: frame?.src || "", note, fullscreen, cover };
 })()`);
 if (!demoModal.url.includes("vs20doghouse")) fail(`демо-фрейм не открылся: ${demoModal.url}`);
 if (!/не влияет/i.test(demoModal.note)) fail("в окне демо нет пометки про баланс");
+if (!demoModal.fullscreen) fail("нет полноэкранного режима окна демо");
+if (!demoModal.cover) fail("у демо-карточек нет обложек");
 
 for (const action of report.actions) {
   console.log(

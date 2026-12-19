@@ -1,5 +1,17 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
+## Ещё собаки, обложки и fullscreen (19.12.2026)
+- Добавлены два демо с собаками: The Dog House Megaways (`vswaysdogs`) и
+  The Dog House Multihold (`vs20doghousemh`). Всего 6 демо-автоматов.
+- Обложки заменены на реальные картинки провайдера: три скачаны в
+  `webapp/assets/slots/` (olympus, bonanza-xmas, doghouse-multihold), остальные
+  берутся по URL pragmaticplay.com с fallback на emoji через `onerror`.
+- Окно демо на мобильном (`max-width: 760px`) разворачивается на весь экран:
+  overlay без паддинга, модалка `100dvh`, iframe растягивается на доступную высоту.
+  Класс `demo-fullscreen-overlay` ставится в JS.
+- Версия кеша `20261217i` → `20261217j`. Тест `offline_browser_test.mjs`
+  проверяет 6 карточек, обложки и полноэкранный режим — `OFFLINE BROWSER OK`.
+
 ## Слоты заменены на демо Pragmatic (19.12.2026)
 - По просьбе пользователя наши слоты с балансом убраны из интерфейса: `#/slots`
   теперь показывает 4 официальных демо Pragmatic Play — The Dog House (`vs20doghouse`),
