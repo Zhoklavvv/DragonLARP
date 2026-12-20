@@ -2,7 +2,7 @@
    Играют на стороне провайдера с его виртуальными кредитами:
    баланс Dragon LARP здесь не списывается и не пополняется. */
 
-import { escapeHtml, icon, openModal } from "../ui.js?v=20261217m";
+import { escapeHtml, icon, openModal } from "../ui.js?v=20261217n";
 
 const GAME_URL = (symbol) =>
   `https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=${symbol}&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB`;
@@ -14,7 +14,7 @@ const DEMOS = [
     subtitle: "Собаки · Pragmatic Play",
     emoji: "🐶",
     theme: "dogs",
-    cover: "/assets/slots/doghouse-cover.png?v=20261217m",
+    cover: "/assets/slots/doghouse-cover.jpg?v=20261217n",
     url: GAME_URL("vs20doghouse"),
   },
   {
@@ -23,7 +23,7 @@ const DEMOS = [
     subtitle: "Собаки · Megaways",
     emoji: "🐕",
     theme: "dogs",
-    cover: "/assets/slots/doghouse-megaways-cover.png?v=20261217m",
+    cover: "/assets/slots/doghouse-megaways-cover.jpg?v=20261217n",
     url: GAME_URL("vswaysdogs"),
   },
   {
@@ -32,7 +32,7 @@ const DEMOS = [
     subtitle: "Собаки · Multihold",
     emoji: "🦮",
     theme: "dogs",
-    cover: "/assets/slots/doghouse-multihold.png?v=20261217m",
+    cover: "/assets/slots/doghouse-multihold-cover.jpg?v=20261217n",
     url: GAME_URL("vs20doghousemh"),
   },
   {
@@ -41,7 +41,7 @@ const DEMOS = [
     subtitle: "Зевс · Pragmatic Play",
     emoji: "⚡",
     theme: "storm",
-    cover: "/assets/slots/olympus.png?v=20261217m",
+    cover: "/assets/slots/olympus-cover.jpg?v=20261217n",
     url: GAME_URL("vs20olympgate"),
   },
   {
@@ -50,7 +50,7 @@ const DEMOS = [
     subtitle: "Фрукты · Pragmatic Play",
     emoji: "🍇",
     theme: "fruit",
-    cover: "/assets/slots/bonanza-cover.png?v=20261217m",
+    cover: "/assets/slots/bonanza-cover.jpg?v=20261217n",
     url: GAME_URL("vs20fruitsw"),
   },
   {
@@ -59,7 +59,7 @@ const DEMOS = [
     subtitle: "Рождество · Pragmatic Play",
     emoji: "🎄",
     theme: "santa",
-    cover: "/assets/slots/bonanza-xmas.png?v=20261217m",
+    cover: "/assets/slots/bonanza-xmas-cover.jpg?v=20261217n",
     url: GAME_URL("vs20swbxms2500"),
   },
   {
@@ -68,7 +68,7 @@ const DEMOS = [
     subtitle: "Рыбалка · Pragmatic Play",
     emoji: "🎣",
     theme: "fishing",
-    cover: "/assets/slots/bigbass-cover.png?v=20261217m",
+    cover: "/assets/slots/bigbass-cover.jpg?v=20261217n",
     url: GAME_URL("vs10bbbonanza"),
   },
   {
@@ -77,7 +77,7 @@ const DEMOS = [
     subtitle: "Волк · Pragmatic Play",
     emoji: "🐺",
     theme: "west",
-    cover: "/assets/slots/wolfgold-cover.png?v=20261217m",
+    cover: "/assets/slots/wolfgold-cover.jpg?v=20261217n",
     url: GAME_URL("vs25wolfgold"),
   },
   {
@@ -86,7 +86,7 @@ const DEMOS = [
     subtitle: "Конфеты · Pragmatic Play",
     emoji: "🍬",
     theme: "candy",
-    cover: "/assets/slots/sugarrush-cover.png?v=20261217m",
+    cover: "/assets/slots/sugarrush-cover.jpg?v=20261217n",
     url: GAME_URL("vs20sugarrush"),
   },
   {
@@ -95,8 +95,44 @@ const DEMOS = [
     subtitle: "Фрукты ×1000 · Pragmatic Play",
     emoji: "🍉",
     theme: "fruit",
-    cover: "/assets/slots/bonanza1000-cover.png?v=20261217m",
+    cover: "/assets/slots/bonanza1000-cover.jpg?v=20261217n",
     url: GAME_URL("vs20fruitswx"),
+  },
+  {
+    id: "sugar-megarush",
+    name: "Sugar Megarush",
+    subtitle: "Карамель · Pragmatic Play",
+    emoji: "🍬",
+    theme: "candy",
+    cover: "/assets/slots/sugarmegarush-cover.jpg?v=20261217n",
+    url: GAME_URL("vs20mgsugarush"),
+  },
+  {
+    id: "sugar-rush-ss",
+    name: "Sugar Rush Super Scatter",
+    subtitle: "Конфеты · Super Scatter",
+    emoji: "🍭",
+    theme: "candy",
+    cover: "/assets/slots/sugarrushss-cover.jpg?v=20261217n",
+    url: GAME_URL("vs20sugrushss"),
+  },
+  {
+    id: "dog-megaways-1000",
+    name: "The Dog House Megaways 1000",
+    subtitle: "Собаки ×1000 · Pragmatic Play",
+    emoji: "🐕",
+    theme: "dogs",
+    cover: "/assets/slots/dogmegaways1000-cover.jpg?v=20261217n",
+    url: GAME_URL("vswaysdh1000"),
+  },
+  {
+    id: "olympus-ss",
+    name: "Gates of Olympus Super Scatter",
+    subtitle: "Зевс · Super Scatter",
+    emoji: "⚡",
+    theme: "storm",
+    cover: "/assets/slots/olympusss-cover.jpg?v=20261217n",
+    url: GAME_URL("vs20olympgold"),
   },
 ];
 
@@ -105,7 +141,7 @@ export async function render(root) {
     <div class="page-head">
       <div>
         <h1>Слоты Pragmatic</h1>
-        <p>10 официальных демо-автоматов · играют на виртуальные кредиты провайдера</p>
+        <p>14 официальных демо-автоматов · играют на виртуальные кредиты провайдера</p>
       </div>
     </div>
 
@@ -116,6 +152,8 @@ export async function render(root) {
         <p>Ставки и выигрыши остаются внутри демо Pragmatic Play. Баланс Dragon LARP не списывается и не пополняется. Наши слоты с балансом убраны.</p>
       </div>
     </div>
+
+    <div class="ny-line">❄ Новогодняя подборка · 14 демо Pragmatic 🎄</div>
 
     <div class="slots-grid" id="pragmaticGrid">
       ${DEMOS.map(

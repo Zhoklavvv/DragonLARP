@@ -637,6 +637,50 @@
 }
 .demo-slot-expand .demo-slot-exit { display: block; }
 
+/* Новогоднее оформление: ёлочные цвета в шапке/меню и лёгкий снег на фоне. */
+.topbar {
+  position: relative;
+  background: linear-gradient(105deg, #0b5c48 0%, #0e6b52 46%, #8b2230 100%);
+  border-bottom: 2px solid rgba(240, 196, 90, 0.85);
+}
+.topbar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 14% 45%, rgba(255,255,255,.25) 0 2px, transparent 3px),
+    radial-gradient(circle at 63% 28%, rgba(255,255,255,.18) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 86% 70%, rgba(255,255,255,.2) 0 2px, transparent 3px);
+}
+.bottomnav {
+  background: linear-gradient(180deg, #124d3e 0%, #0b2b23 100%);
+  border-top: 2px solid rgba(240, 196, 90, 0.55);
+}
+.bottomnav .active { color: #ffd979 !important; }
+.view {
+  background-color: #f7f6f0;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(255,255,255,.85) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 46%, rgba(255,255,255,.7) 0 1.5px, transparent 2.5px);
+  background-size: 150px 150px, 210px 210px;
+}
+.ny-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0e6b52, #b52d3a);
+  color: #fff3cf;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px rgba(16, 70, 54, 0.18);
+}
+
 /* На телефоне демо разворачивается на весь экран. */
 @media (max-width: 760px) {
   .demo-fullscreen-overlay { padding: 0 !important; }
