@@ -1,5 +1,10 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
+## Cache-busting обложек (20.12.2026)
+- Все 10 обложек получили `?v=20261217m` и версия кеша поднята с `l` до `m`,
+  чтобы Telegram WebView перезапросил картинки вместо старого кеша.
+- Проверено: все 10 `<img>` загружаются с `naturalWidth > 0`; `OFFLINE BROWSER OK`.
+
 ## Полный экран игры и новые демо (20.12.2026)
 - Добавлены 4 демо Pragmatic на выбор: Big Bass Bonanza (`vs10bbbonanza`),
   Wolf Gold (`vs25wolfgold`), Sugar Rush (`vs20sugarrush`),

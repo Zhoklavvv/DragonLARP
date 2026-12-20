@@ -10,8 +10,8 @@
  * генерируется из Python-модулей (tools/gen_offline_data.py).
  */
 
-import { DATA } from "./data.js?v=20261217l";
-import storage from "../storage.js?v=20261217l";
+import { DATA } from "./data.js?v=20261217m";
+import storage from "../storage.js?v=20261217m";
 
 const STORAGE_KEY = "dm_offline_state_v1";
 const STATE_VERSION = 1;

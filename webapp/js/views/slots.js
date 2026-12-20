@@ -2,7 +2,7 @@
    Играют на стороне провайдера с его виртуальными кредитами:
    баланс Dragon LARP здесь не списывается и не пополняется. */
 
-import { escapeHtml, icon, openModal } from "../ui.js?v=20261217l";
+import { escapeHtml, icon, openModal } from "../ui.js?v=20261217m";
 
 const GAME_URL = (symbol) =>
   `https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=${symbol}&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB`;
@@ -14,7 +14,7 @@ const DEMOS = [
     subtitle: "Собаки · Pragmatic Play",
     emoji: "🐶",
     theme: "dogs",
-    cover: "/assets/slots/doghouse-cover.png",
+    cover: "/assets/slots/doghouse-cover.png?v=20261217m",
     url: GAME_URL("vs20doghouse"),
   },
   {
@@ -23,7 +23,7 @@ const DEMOS = [
     subtitle: "Собаки · Megaways",
     emoji: "🐕",
     theme: "dogs",
-    cover: "/assets/slots/doghouse-megaways-cover.png",
+    cover: "/assets/slots/doghouse-megaways-cover.png?v=20261217m",
     url: GAME_URL("vswaysdogs"),
   },
   {
@@ -32,7 +32,7 @@ const DEMOS = [
     subtitle: "Собаки · Multihold",
     emoji: "🦮",
     theme: "dogs",
-    cover: "/assets/slots/doghouse-multihold.png",
+    cover: "/assets/slots/doghouse-multihold.png?v=20261217m",
     url: GAME_URL("vs20doghousemh"),
   },
   {
@@ -41,7 +41,7 @@ const DEMOS = [
     subtitle: "Зевс · Pragmatic Play",
     emoji: "⚡",
     theme: "storm",
-    cover: "/assets/slots/olympus.png",
+    cover: "/assets/slots/olympus.png?v=20261217m",
     url: GAME_URL("vs20olympgate"),
   },
   {
@@ -50,7 +50,7 @@ const DEMOS = [
     subtitle: "Фрукты · Pragmatic Play",
     emoji: "🍇",
     theme: "fruit",
-    cover: "/assets/slots/bonanza-cover.png",
+    cover: "/assets/slots/bonanza-cover.png?v=20261217m",
     url: GAME_URL("vs20fruitsw"),
   },
   {
@@ -59,7 +59,7 @@ const DEMOS = [
     subtitle: "Рождество · Pragmatic Play",
     emoji: "🎄",
     theme: "santa",
-    cover: "/assets/slots/bonanza-xmas.png",
+    cover: "/assets/slots/bonanza-xmas.png?v=20261217m",
     url: GAME_URL("vs20swbxms2500"),
   },
   {
@@ -68,7 +68,7 @@ const DEMOS = [
     subtitle: "Рыбалка · Pragmatic Play",
     emoji: "🎣",
     theme: "fishing",
-    cover: "/assets/slots/bigbass-cover.png",
+    cover: "/assets/slots/bigbass-cover.png?v=20261217m",
     url: GAME_URL("vs10bbbonanza"),
   },
   {
@@ -77,7 +77,7 @@ const DEMOS = [
     subtitle: "Волк · Pragmatic Play",
     emoji: "🐺",
     theme: "west",
-    cover: "/assets/slots/wolfgold-cover.png",
+    cover: "/assets/slots/wolfgold-cover.png?v=20261217m",
     url: GAME_URL("vs25wolfgold"),
   },
   {
@@ -86,7 +86,7 @@ const DEMOS = [
     subtitle: "Конфеты · Pragmatic Play",
     emoji: "🍬",
     theme: "candy",
-    cover: "/assets/slots/sugarrush-cover.png",
+    cover: "/assets/slots/sugarrush-cover.png?v=20261217m",
     url: GAME_URL("vs20sugarrush"),
   },
   {
@@ -95,7 +95,7 @@ const DEMOS = [
     subtitle: "Фрукты ×1000 · Pragmatic Play",
     emoji: "🍉",
     theme: "fruit",
-    cover: "/assets/slots/bonanza1000-cover.png",
+    cover: "/assets/slots/bonanza1000-cover.png?v=20261217m",
     url: GAME_URL("vs20fruitswx"),
   },
 ];
