@@ -3,7 +3,7 @@
    Живой рендер включается только для видимых элементов (IntersectionObserver),
    чтобы сетка из десятков подарков не жгла CPU на телефоне. */
 
-import { escapeHtml } from "./ui.js?v=20261217k";
+import { escapeHtml } from "./ui.js?v=20261217l";
 
 const dataCache = new Map();
 const posterCache = new Map();

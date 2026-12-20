@@ -2,7 +2,7 @@
    Играют на стороне провайдера с его виртуальными кредитами:
    баланс Dragon LARP здесь не списывается и не пополняется. */
 
-import { escapeHtml, icon, openModal } from "../ui.js?v=20261217k";
+import { escapeHtml, icon, openModal } from "../ui.js?v=20261217l";
 
 const GAME_URL = (symbol) =>
   `https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=${symbol}&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB`;
@@ -62,6 +62,42 @@ const DEMOS = [
     cover: "/assets/slots/bonanza-xmas.png",
     url: GAME_URL("vs20swbxms2500"),
   },
+  {
+    id: "bigbass",
+    name: "Big Bass Bonanza",
+    subtitle: "Рыбалка · Pragmatic Play",
+    emoji: "🎣",
+    theme: "fishing",
+    cover: "/assets/slots/bigbass-cover.png",
+    url: GAME_URL("vs10bbbonanza"),
+  },
+  {
+    id: "wolfgold",
+    name: "Wolf Gold",
+    subtitle: "Волк · Pragmatic Play",
+    emoji: "🐺",
+    theme: "west",
+    cover: "/assets/slots/wolfgold-cover.png",
+    url: GAME_URL("vs25wolfgold"),
+  },
+  {
+    id: "sugarrush",
+    name: "Sugar Rush",
+    subtitle: "Конфеты · Pragmatic Play",
+    emoji: "🍬",
+    theme: "candy",
+    cover: "/assets/slots/sugarrush-cover.png",
+    url: GAME_URL("vs20sugarrush"),
+  },
+  {
+    id: "bonanza-1000",
+    name: "Sweet Bonanza 1000",
+    subtitle: "Фрукты ×1000 · Pragmatic Play",
+    emoji: "🍉",
+    theme: "fruit",
+    cover: "/assets/slots/bonanza1000-cover.png",
+    url: GAME_URL("vs20fruitswx"),
+  },
 ];
 
 export async function render(root) {
@@ -69,7 +105,7 @@ export async function render(root) {
     <div class="page-head">
       <div>
         <h1>Слоты Pragmatic</h1>
-        <p>6 официальных демо-автоматов · играют на виртуальные кредиты провайдера</p>
+        <p>10 официальных демо-автоматов · играют на виртуальные кредиты провайдера</p>
       </div>
     </div>
 
@@ -128,15 +164,25 @@ function openDemo(demo) {
           <span class="demo-slot-kicker">Pragmatic Play · демо</span>
           <h2>${escapeHtml(demo.name)}</h2>
         </div>
-        <button class="btn btn-ghost btn-sm" type="button" data-demo-close>Закрыть</button>
+        <div class="demo-slot-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-demo-expand>⛶ На весь экран</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-demo-close>Закрыть</button>
+        </div>
       </div>
       <p class="demo-slot-note">Не влияет на игровой баланс. Ставки и выигрыши — виртуальные кредиты провайдера.</p>
       <div class="demo-slot-frame-wrap">
         <iframe class="demo-slot-frame" src="${escapeHtml(demo.url)}" title="${escapeHtml(demo.name)}" referrerpolicy="no-referrer" allow="fullscreen; autoplay" allowfullscreen loading="lazy"></iframe>
       </div>
+      <button class="demo-slot-exit" type="button" data-demo-exit>Выйти из полноэкранного</button>
     </div>`,
     { className: "modal-demo-slot", dismissible: false },
   );
   modal.overlay.classList.add("demo-fullscreen-overlay");
   modal.overlay.querySelector("[data-demo-close]")?.addEventListener("click", modal.close);
+  modal.overlay.querySelector("[data-demo-exit]")?.addEventListener("click", () => {
+    modal.overlay.classList.remove("demo-slot-expand");
+  });
+  modal.overlay.querySelector("[data-demo-expand]")?.addEventListener("click", () => {
+    modal.overlay.classList.add("demo-slot-expand");
+  });
 }

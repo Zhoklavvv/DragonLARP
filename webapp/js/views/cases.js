@@ -1,10 +1,10 @@
 /* NFT-кейсы: каталог, открытие CS2-лентой в отдельном окне, инвентарь. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217k";
-import { createGiftArtHydrator, giftArtHtml, giftPoster } from "../giftart.js?v=20261217k";
-import { play } from "../sound.js?v=20261217k";
-import storage from "../storage.js?v=20261217k";
-import { escapeHtml, icon, openModal, sleep, toast } from "../ui.js?v=20261217k";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217l";
+import { createGiftArtHydrator, giftArtHtml, giftPoster } from "../giftart.js?v=20261217l";
+import { play } from "../sound.js?v=20261217l";
+import storage from "../storage.js?v=20261217l";
+import { escapeHtml, icon, openModal, sleep, toast } from "../ui.js?v=20261217l";
 
 const RARITY_RANK = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 const REEL_CARDS = 56;

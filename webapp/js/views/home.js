@@ -1,8 +1,8 @@
 /* Главная страница: баннер, слоты, Dragon Games. */
 
-import { fmt, store } from "../api.js?v=20261217k";
-import { GAME_CARDS, gameCard } from "../components.js?v=20261217k";
-import { icon } from "../ui.js?v=20261217k";
+import { fmt, store } from "../api.js?v=20261217l";
+import { GAME_CARDS, gameCard } from "../components.js?v=20261217l";
+import { icon } from "../ui.js?v=20261217l";
 
 const SLIDES = [
   {
@@ -104,7 +104,7 @@ export async function render(root) {
       <div class="section-head">
         <div>
           <h2>Демо-слоты Pragmatic</h2>
-          <span class="meta">6 автоматов · не влияют на игровой баланс</span>
+          <span class="meta">10 автоматов · не влияют на игровой баланс</span>
         </div>
         <a class="btn btn-ghost btn-sm" href="#/slots">Все демо ${icon("arrow", 15)}</a>
       </div>

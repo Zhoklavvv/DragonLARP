@@ -360,8 +360,8 @@ for (const id of ["sweet", "craft", "premium"]) {
 for (const id of ["hypnolollipop", "artisanbrick", "preciouspeach"]) {
   if (!catalogCheck.targets.includes(id)) fail(`подарок ${id} недоступен как цель апгрейда`);
 }
-if (catalogCheck.slots !== 6) fail(`демо-автоматов ${catalogCheck.slots}, ожидалось 6`);
-for (const name of ["The Dog House", "The Dog House Megaways", "The Dog House Multihold", "Gates of Olympus", "Sweet Bonanza", "Sweet Bonanza Xmas 2500"]) {
+if (catalogCheck.slots !== 10) fail(`демо-автоматов ${catalogCheck.slots}, ожидалось 10`);
+for (const name of ["The Dog House", "The Dog House Megaways", "The Dog House Multihold", "Gates of Olympus", "Sweet Bonanza", "Sweet Bonanza Xmas 2500", "Big Bass Bonanza", "Wolf Gold", "Sugar Rush", "Sweet Bonanza 1000"]) {
   if (!catalogCheck.names.some((text) => text.includes(name))) fail(`демо ${name} отсутствует в каталоге`);
 }
 const notice = await evaluate(`document.querySelector(".pragmatic-notice")?.textContent || ""`);
@@ -380,8 +380,13 @@ const demoModal = await evaluate(`(async () => {
   const cover = Boolean(document.querySelector(".demo-slot-card .demo-slot-cover"));
   const closeX = Boolean(document.querySelector(".modal-demo-slot .modal-close"));
   const noReferrer = frame?.getAttribute("referrerpolicy") === "no-referrer";
+  const hasExpand = Boolean(document.querySelector("[data-demo-expand]"));
+  document.querySelector("[data-demo-expand]")?.click();
+  const expanded = Boolean(document.querySelector(".demo-slot-expand .demo-slot-frame"));
+  document.querySelector("[data-demo-exit]")?.click();
+  const collapsed = !document.querySelector(".demo-slot-expand");
   document.querySelector("[data-demo-close]")?.click();
-  return { url: frame?.src || "", note, fullscreen, cover, closeX, noReferrer };
+  return { url: frame?.src || "", note, fullscreen, cover, closeX, noReferrer, hasExpand, expanded, collapsed };
 })()`);
 if (!demoModal.url.includes("vs20doghouse")) fail(`демо-фрейм не открылся: ${demoModal.url}`);
 if (!/не влияет/i.test(demoModal.note)) fail("в окне демо нет пометки про баланс");
@@ -389,6 +394,7 @@ if (!demoModal.fullscreen) fail("нет полноэкранного режим�
 if (!demoModal.cover) fail("у демо-карточек нет обложек");
 if (demoModal.closeX) fail("в окне демо остался крестик закрытия");
 if (!demoModal.noReferrer) fail("iframe демо без referrerpolicy=no-referrer — игра не запустится");
+if (!demoModal.hasExpand || !demoModal.expanded || !demoModal.collapsed) fail("кнопка «На весь экран» не переключает режим");
 
 for (const action of report.actions) {
   console.log(
