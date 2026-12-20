@@ -1,7 +1,7 @@
 /* Точка входа SPA: шапка, меню, роутер. */
 
-import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js?v=20261217p";
-import { isMuted, onSoundChange, play, toggleSound } from "./sound.js?v=20261217p";
+import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js?v=20261217q";
+import { isMuted, onSoundChange, play, toggleSound } from "./sound.js?v=20261217q";
 import {
   avatarHtml,
   closeModal,
@@ -12,20 +12,20 @@ import {
   openModal,
   setActiveNav,
   toast,
-} from "./ui.js?v=20261217p";
-import * as home from "./views/home.js?v=20261217p";
-import * as slots from "./views/slots.js?v=20261217p";
-import * as plinko from "./views/plinko.js?v=20261217p";
-import * as crash from "./views/crash.js?v=20261217p";
-import * as mines from "./views/mines.js?v=20261217p";
-import * as clicker from "./views/clicker.js?v=20261217p";
-import * as profile from "./views/profile.js?v=20261217p";
-import * as stairs from "./views/stairs.js?v=20261217p";
-import * as roulette from "./views/roulette.js?v=20261217p";
-import * as coinflip from "./views/coinflip.js?v=20261217p";
-import * as shells from "./views/shells.js?v=20261217p";
-import * as cases from "./views/cases.js?v=20261217p";
-import * as upgrade from "./views/upgrade.js?v=20261217p";
+} from "./ui.js?v=20261217q";
+import * as home from "./views/home.js?v=20261217q";
+import * as slots from "./views/slots.js?v=20261217q";
+import * as plinko from "./views/plinko.js?v=20261217q";
+import * as crash from "./views/crash.js?v=20261217q";
+import * as mines from "./views/mines.js?v=20261217q";
+import * as clicker from "./views/clicker.js?v=20261217q";
+import * as profile from "./views/profile.js?v=20261217q";
+import * as stairs from "./views/stairs.js?v=20261217q";
+import * as roulette from "./views/roulette.js?v=20261217q";
+import * as coinflip from "./views/coinflip.js?v=20261217q";
+import * as shells from "./views/shells.js?v=20261217q";
+import * as cases from "./views/cases.js?v=20261217q";
+import * as upgrade from "./views/upgrade.js?v=20261217q";
 
 const VIEWS = {
   home,
@@ -85,7 +85,6 @@ function renderHeader() {
       <span class="brand-mark">${logo(46)}</span>
       <span class="brand-word"><span>DRAGON</span><span>LARP</span></span>
     </a>
-    <div class="garland" aria-hidden="true"></div>
     <nav class="topnav">
       ${TOP_NAV.map((n) => `<a href="${n.href}" data-nav="${n.id}">${n.label}</a>`).join("")}
     </nav>
@@ -149,14 +148,6 @@ function renderSidebar() {
       </a>
     </div>`;
   document.getElementById("sideHelp")?.addEventListener("click", openRules);
-}
-
-function renderBottomNav() {
-  document.getElementById("bottomnav").innerHTML = NAV.map(
-    (n) => `<a href="${n.href}" data-nav="${n.id}" class="bottom-link">
-      ${icon(n.icon, 22)}<span>${n.label}</span>
-    </a>`,
-  ).join("");
 }
 
 function renderFooter() {
@@ -461,6 +452,7 @@ function bindTelegramUi() {
     tg.setHeaderColor?.("#ededee");
     tg.setBackgroundColor?.("#ededee");
     tg.disableVerticalSwipes?.();
+    if (!tg.isFullscreen) tg.requestFullscreen?.();
     tg.enableClosingConfirmation?.();
     if (!telegramBound) {
       telegramBound = true;
@@ -498,7 +490,6 @@ async function boot() {
 
   renderHeader();
   renderSidebar();
-  renderBottomNav();
   renderFooter();
   updateBalance();
 

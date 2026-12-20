@@ -368,12 +368,23 @@ const notice = await evaluate(`document.querySelector(".pragmatic-notice")?.text
 if (!/не влия/i.test(notice)) fail("нет пометки, что демо не влияет на баланс");
 console.log(`Каталог: кейсов ${catalogCheck.cases.length}, целей апгрейда ${catalogCheck.targets.length}, демо-автоматов ${catalogCheck.slots}`);
 
-const decor = await evaluate(`(() => ({
-  flags: document.querySelectorAll(".flag-btn, .mode-pill").length,
-  garlands: document.querySelectorAll(".garland").length,
-}))()`);
+const decor = await evaluate(`(async () => {
+  location.hash = "#/home";
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const art = document.querySelector(".game-card.theme-slots .game-art");
+  const rect = art?.getBoundingClientRect();
+  return {
+    flags: document.querySelectorAll(".flag-btn, .mode-pill").length,
+    garlands: document.querySelectorAll(".garland").length,
+    winter: document.querySelectorAll(".ny-line").length,
+    bottom: document.querySelectorAll("#bottomnav, .bottomnav").length,
+    slotArt: rect ? { w: Math.round(rect.width), h: Math.round(rect.height) } : null,
+  };
+})()`);
 if (decor.flags !== 0) fail(`в шапке остались зелёные флаги: ${decor.flags}`);
-if (decor.garlands !== 1) fail(`гирлянда не добавлена: ${decor.garlands}`);
+if (decor.garlands !== 0 || decor.winter !== 0) fail("зимние украшения не убраны");
+if (decor.bottom !== 0) fail("нижняя панель не убрана");
+if (!decor.slotArt || decor.slotArt.w <= decor.slotArt.h) fail("иконка слота не в форме обложки");
 
 const demoModal = await evaluate(`(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -385,7 +396,6 @@ const demoModal = await evaluate(`(async () => {
   const note = document.querySelector(".demo-slot-note")?.textContent || "";
   const fullscreen = Boolean(document.querySelector(".demo-fullscreen-overlay .modal-demo-slot"));
   const cover = (document.querySelector(".demo-slot-card .demo-slot-cover")?.naturalWidth || 0) > 0;
-  const newyear = Boolean(document.querySelector(".ny-line"));
   const closeX = Boolean(document.querySelector(".modal-demo-slot .modal-close"));
   const noReferrer = frame?.getAttribute("referrerpolicy") === "no-referrer";
   const hasExpand = Boolean(document.querySelector("[data-demo-expand]"));
@@ -394,13 +404,12 @@ const demoModal = await evaluate(`(async () => {
   document.querySelector("[data-demo-exit]")?.click();
   const collapsed = !document.querySelector(".demo-slot-expand");
   document.querySelector("[data-demo-close]")?.click();
-  return { url: frame?.src || "", note, fullscreen, cover, newyear, closeX, noReferrer, hasExpand, expanded, collapsed };
+  return { url: frame?.src || "", note, fullscreen, cover, closeX, noReferrer, hasExpand, expanded, collapsed };
 })()`);
 if (!demoModal.url.includes("vs20doghouse")) fail(`демо-фрейм не открылся: ${demoModal.url}`);
 if (!/не влияет/i.test(demoModal.note)) fail("в окне демо нет пометки про баланс");
 if (!demoModal.fullscreen) fail("нет полноэкранного режима окна демо");
 if (!demoModal.cover) fail("у демо-карточек не загрузилась обложка");
-if (!demoModal.newyear) fail("нет новогодней плашки");
 if (demoModal.closeX) fail("в окне демо остался крестик закрытия");
 if (!demoModal.noReferrer) fail("iframe демо без referrerpolicy=no-referrer — игра не запустится");
 if (!demoModal.hasExpand || !demoModal.expanded || !demoModal.collapsed) fail("кнопка «На весь экран» не переключает режим");
