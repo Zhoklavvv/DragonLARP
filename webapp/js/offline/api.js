@@ -13,7 +13,7 @@ import {
   resetProgress,
   startCrash,
   subscribeCrash,
-} from "./engine.js?v=20261217q";
+} from "./engine.js?v=20261217r";
 
 export function offlineBoot() {
   return boot();

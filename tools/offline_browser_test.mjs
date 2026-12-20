@@ -383,7 +383,7 @@ const decor = await evaluate(`(async () => {
 })()`);
 if (decor.flags !== 0) fail(`в шапке остались зелёные флаги: ${decor.flags}`);
 if (decor.garlands !== 0 || decor.winter !== 0) fail("зимние украшения не убраны");
-if (decor.bottom !== 0) fail("нижняя панель не убрана");
+if (decor.bottom !== 1) fail("нижняя панель не восстановлена");
 if (!decor.slotArt || decor.slotArt.w <= decor.slotArt.h) fail("иконка слота не в форме обложки");
 
 const demoModal = await evaluate(`(async () => {
