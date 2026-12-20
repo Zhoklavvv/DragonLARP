@@ -378,13 +378,17 @@ const demoModal = await evaluate(`(async () => {
   const note = document.querySelector(".demo-slot-note")?.textContent || "";
   const fullscreen = Boolean(document.querySelector(".demo-fullscreen-overlay .modal-demo-slot"));
   const cover = Boolean(document.querySelector(".demo-slot-card .demo-slot-cover"));
+  const closeX = Boolean(document.querySelector(".modal-demo-slot .modal-close"));
+  const noReferrer = frame?.getAttribute("referrerpolicy") === "no-referrer";
   document.querySelector("[data-demo-close]")?.click();
-  return { url: frame?.src || "", note, fullscreen, cover };
+  return { url: frame?.src || "", note, fullscreen, cover, closeX, noReferrer };
 })()`);
 if (!demoModal.url.includes("vs20doghouse")) fail(`демо-фрейм не открылся: ${demoModal.url}`);
 if (!/не влияет/i.test(demoModal.note)) fail("в окне демо нет пометки про баланс");
 if (!demoModal.fullscreen) fail("нет полноэкранного режима окна демо");
 if (!demoModal.cover) fail("у демо-карточек нет обложек");
+if (demoModal.closeX) fail("в окне демо остался крестик закрытия");
+if (!demoModal.noReferrer) fail("iframe демо без referrerpolicy=no-referrer — игра не запустится");
 
 for (const action of report.actions) {
   console.log(

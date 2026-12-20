@@ -55,7 +55,7 @@ START_BALANCE_CENTS: int = int(os.getenv("START_BALANCE_CENTS", "12500"))
 MIN_BET_CENTS: int = 1  # верхнего лимита ставки нет: ограничен только балансом
 # Версия точки входа Mini App и ассетов: Telegram/WebView не должен держать старый кеш.
 # При смене версии синхронно обновить ?v= в webapp/index.html и во всех импортах webapp/js/**/*.js.
-WEBAPP_CACHE_VERSION: str = "20261217j"
+WEBAPP_CACHE_VERSION: str = "20261217k"
 # Заглушка для старых закешированных клиентов, читающих max_bet_cents
 # (JS Number.MAX_SAFE_INTEGER ~ $90 трлн; реальный верхний лимит не задаётся).
 LEGACY_UNLIMITED_MAX_BET_CENTS: int = (1 << 53) - 1

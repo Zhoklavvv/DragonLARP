@@ -1,5 +1,20 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
+## Исправление запуска слотов и обложек (20.12.2026)
+- Игра в iframe не запускалась, потому что Pragmatic проверяет Referer: во
+  фрейме приходил наш домен. Добавлен `referrerpolicy="no-referrer"` — демо
+  открывается (проверено в headless Edge: The Dog House отрисовался).
+- Причина пустого окна на телефоне: `.modal-body` не растягивался, iframe был
+  высотой 0. Добавлена flex-цепочка `.modal-demo-slot → .modal-body →
+  .demo-slot-modal → .demo-slot-frame-wrap`; высота iframe 764px на экране 915px.
+- Убрана вторая кнопка закрытия: `openModal(..., { dismissible: false })` —
+  крестик больше не рендерится, остаётся только «Закрыть».
+- Обложки для doghouse / megaways / bonanza сгенерированы локально canvas'ом
+  (`webapp/assets/slots/*-cover.png`) и прописаны в `DEMOS`. Удалённые ранее
+  битые PNG (HTML-страницы 404) больше не используются.
+- Версия кеша `20261217j` → `20261217k`; тест проверяет `no-referrer`,
+  отсутствие крестика и наличие обложек — `OFFLINE BROWSER OK`.
+
 ## Ещё собаки, обложки и fullscreen (19.12.2026)
 - Добавлены два демо с собаками: The Dog House Megaways (`vswaysdogs`) и
   The Dog House Multihold (`vs20doghousemh`). Всего 6 демо-автоматов.

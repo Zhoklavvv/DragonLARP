@@ -2,7 +2,7 @@
    Играют на стороне провайдера с его виртуальными кредитами:
    баланс Dragon LARP здесь не списывается и не пополняется. */
 
-import { escapeHtml, icon, openModal } from "../ui.js?v=20261217j";
+import { escapeHtml, icon, openModal } from "../ui.js?v=20261217k";
 
 const GAME_URL = (symbol) =>
   `https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=${symbol}&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB`;
@@ -14,7 +14,7 @@ const DEMOS = [
     subtitle: "Собаки · Pragmatic Play",
     emoji: "🐶",
     theme: "dogs",
-    cover: "https://www.pragmaticplay.com/wp-content/uploads/2019/02/The-Dog-HouseT_339x180px-1-1.png",
+    cover: "/assets/slots/doghouse-cover.png",
     url: GAME_URL("vs20doghouse"),
   },
   {
@@ -23,7 +23,7 @@ const DEMOS = [
     subtitle: "Собаки · Megaways",
     emoji: "🐕",
     theme: "dogs",
-    cover: "https://www.pragmaticplay.com/wp-content/uploads/2020/07/DOHO_MegawaysT_EN_339x180.png",
+    cover: "/assets/slots/doghouse-megaways-cover.png",
     url: GAME_URL("vswaysdogs"),
   },
   {
@@ -50,7 +50,7 @@ const DEMOS = [
     subtitle: "Фрукты · Pragmatic Play",
     emoji: "🍇",
     theme: "fruit",
-    cover: "https://www.pragmaticplay.com/wp-content/uploads/2019/03/Sweet-BonanzaT_Thumb_339x180-3.png",
+    cover: "/assets/slots/bonanza-cover.png",
     url: GAME_URL("vs20fruitsw"),
   },
   {
@@ -132,10 +132,10 @@ function openDemo(demo) {
       </div>
       <p class="demo-slot-note">Не влияет на игровой баланс. Ставки и выигрыши — виртуальные кредиты провайдера.</p>
       <div class="demo-slot-frame-wrap">
-        <iframe class="demo-slot-frame" src="${escapeHtml(demo.url)}" title="${escapeHtml(demo.name)}" allow="fullscreen; autoplay" allowfullscreen loading="lazy"></iframe>
+        <iframe class="demo-slot-frame" src="${escapeHtml(demo.url)}" title="${escapeHtml(demo.name)}" referrerpolicy="no-referrer" allow="fullscreen; autoplay" allowfullscreen loading="lazy"></iframe>
       </div>
     </div>`,
-    { className: "modal-demo-slot" },
+    { className: "modal-demo-slot", dismissible: false },
   );
   modal.overlay.classList.add("demo-fullscreen-overlay");
   modal.overlay.querySelector("[data-demo-close]")?.addEventListener("click", modal.close);

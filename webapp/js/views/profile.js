@@ -1,10 +1,10 @@
 /* Профиль: валюта, статистика и история операций. */
 
-import { api, fmt, fmtSigned, offlineProfile, offlineReset, store } from "../api.js?v=20261217j";
-import { createGiftArtHydrator, giftArtHtml } from "../giftart.js?v=20261217j";
-import { play } from "../sound.js?v=20261217j";
-import storage from "../storage.js?v=20261217j";
-import { avatarHtml, escapeHtml, icon, timeAgo, toast } from "../ui.js?v=20261217j";
+import { api, fmt, fmtSigned, offlineProfile, offlineReset, store } from "../api.js?v=20261217k";
+import { createGiftArtHydrator, giftArtHtml } from "../giftart.js?v=20261217k";
+import { play } from "../sound.js?v=20261217k";
+import storage from "../storage.js?v=20261217k";
+import { avatarHtml, escapeHtml, icon, timeAgo, toast } from "../ui.js?v=20261217k";
 
 const KIND_META = {
   bonus: { label: "Стартовый бонус", icon: "gift", tone: "plus" },
