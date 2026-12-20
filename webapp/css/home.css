@@ -665,6 +665,30 @@
     radial-gradient(circle at 78% 46%, rgba(255,255,255,.7) 0 1.5px, transparent 2.5px);
   background-size: 150px 150px, 210px 210px;
 }
+/* Гирлянда поверх шапки и над нижним меню — декоративная, клики не перехватывает. */
+.flag-btn,
+.mode-pill { display: none !important; }
+.garland,
+.bottomnav::before {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 14px;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 7px 9px, #ff5d5d 0 3px, transparent 3.5px),
+    radial-gradient(circle at 22px 9px, #ffd166 0 3px, transparent 3.5px),
+    radial-gradient(circle at 37px 9px, #6ee7a8 0 3px, transparent 3.5px),
+    radial-gradient(circle at 52px 9px, #7cc4ff 0 3px, transparent 3.5px);
+  background-size: 60px 14px;
+  filter: drop-shadow(0 0 4px rgba(255, 209, 102, 0.55));
+  animation: garland-glow 3.6s ease-in-out infinite alternate;
+}
+.garland { top: 2px; z-index: 3; }
+.bottomnav { position: relative; }
+.bottomnav::before { content: ""; top: -9px; z-index: 3; }
+@keyframes garland-glow { from { opacity: 0.55; } to { opacity: 1; } }
+
 .ny-line {
   display: flex;
   align-items: center;

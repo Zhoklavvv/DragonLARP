@@ -222,7 +222,7 @@ const report = await evaluate(`(async () => {
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   out.mode = mod.store.mode;
   out.balance = mod.store.me.balance_cents;
-  out.pill = Boolean(document.querySelector(".mode-pill"));
+  out.pill = Boolean(document.querySelector(".balance-pill"));
   out.headerBalance = document.querySelector("#balanceVal")?.textContent || "";
 
   const routes = ["home", "slots", "plinko", "crash", "mines", "clicker", "profile", "stairs", "roulette", "coinflip", "shells", "cases", "upgrade"];
@@ -328,7 +328,7 @@ function fail(message) {
 
 console.log(`Режим: ${report.mode}`);
 if (report.mode !== "offline") fail("приложение не перешло в автономный режим");
-if (!report.pill) fail("в шапке нет метки офлайн");
+if (!report.pill) fail("в шапке нет баланса");
 if (report.balance !== 12500) fail(`стартовый баланс ${report.balance}, ожидался 12500`);
 
 for (const route of report.routes) {
@@ -367,6 +367,13 @@ for (const name of ["The Dog House", "The Dog House Megaways", "The Dog House Mu
 const notice = await evaluate(`document.querySelector(".pragmatic-notice")?.textContent || ""`);
 if (!/не влия/i.test(notice)) fail("нет пометки, что демо не влияет на баланс");
 console.log(`Каталог: кейсов ${catalogCheck.cases.length}, целей апгрейда ${catalogCheck.targets.length}, демо-автоматов ${catalogCheck.slots}`);
+
+const decor = await evaluate(`(() => ({
+  flags: document.querySelectorAll(".flag-btn, .mode-pill").length,
+  garlands: document.querySelectorAll(".garland").length,
+}))()`);
+if (decor.flags !== 0) fail(`в шапке остались зелёные флаги: ${decor.flags}`);
+if (decor.garlands !== 1) fail(`гирлянда не добавлена: ${decor.garlands}`);
 
 const demoModal = await evaluate(`(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

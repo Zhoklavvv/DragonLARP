@@ -1,8 +1,8 @@
 /* Кликер: тапы, энергия, автодоход и улучшения. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217n";
-import { play } from "../sound.js?v=20261217n";
-import { escapeHtml, icon, toast } from "../ui.js?v=20261217n";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217o";
+import { play } from "../sound.js?v=20261217o";
+import { escapeHtml, icon, toast } from "../ui.js?v=20261217o";
 
 const UPGRADE_ICONS = { tap: "👆", energy: "🔋", auto: "🤖" };
 

@@ -1,7 +1,7 @@
 /* Точка входа SPA: шапка, меню, роутер. */
 
-import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js?v=20261217n";
-import { isMuted, onSoundChange, play, toggleSound } from "./sound.js?v=20261217n";
+import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js?v=20261217o";
+import { isMuted, onSoundChange, play, toggleSound } from "./sound.js?v=20261217o";
 import {
   avatarHtml,
   closeModal,
@@ -12,20 +12,20 @@ import {
   openModal,
   setActiveNav,
   toast,
-} from "./ui.js?v=20261217n";
-import * as home from "./views/home.js?v=20261217n";
-import * as slots from "./views/slots.js?v=20261217n";
-import * as plinko from "./views/plinko.js?v=20261217n";
-import * as crash from "./views/crash.js?v=20261217n";
-import * as mines from "./views/mines.js?v=20261217n";
-import * as clicker from "./views/clicker.js?v=20261217n";
-import * as profile from "./views/profile.js?v=20261217n";
-import * as stairs from "./views/stairs.js?v=20261217n";
-import * as roulette from "./views/roulette.js?v=20261217n";
-import * as coinflip from "./views/coinflip.js?v=20261217n";
-import * as shells from "./views/shells.js?v=20261217n";
-import * as cases from "./views/cases.js?v=20261217n";
-import * as upgrade from "./views/upgrade.js?v=20261217n";
+} from "./ui.js?v=20261217o";
+import * as home from "./views/home.js?v=20261217o";
+import * as slots from "./views/slots.js?v=20261217o";
+import * as plinko from "./views/plinko.js?v=20261217o";
+import * as crash from "./views/crash.js?v=20261217o";
+import * as mines from "./views/mines.js?v=20261217o";
+import * as clicker from "./views/clicker.js?v=20261217o";
+import * as profile from "./views/profile.js?v=20261217o";
+import * as stairs from "./views/stairs.js?v=20261217o";
+import * as roulette from "./views/roulette.js?v=20261217o";
+import * as coinflip from "./views/coinflip.js?v=20261217o";
+import * as shells from "./views/shells.js?v=20261217o";
+import * as cases from "./views/cases.js?v=20261217o";
+import * as upgrade from "./views/upgrade.js?v=20261217o";
 
 const VIEWS = {
   home,
@@ -74,10 +74,6 @@ const TOP_NAV = [
   NAV[3],
 ];
 
-function currencyFlag() {
-  return store.me?.currency === "RUB" ? "🇷🇺" : "🇺🇸";
-}
-
 function soundGlyph() {
   return icon(isMuted() ? "mute" : "sound", 19);
 }
@@ -89,11 +85,11 @@ function renderHeader() {
       <span class="brand-mark">${logo(46)}</span>
       <span class="brand-word"><span>DRAGON</span><span>LARP</span></span>
     </a>
+    <div class="garland" aria-hidden="true"></div>
     <nav class="topnav">
       ${TOP_NAV.map((n) => `<a href="${n.href}" data-nav="${n.id}">${n.label}</a>`).join("")}
     </nav>
     <div class="top-right">
-      ${store.mode === "offline" ? `<button class="mode-pill" id="modePill" type="button" title="Автономный режим: игра идёт без сервера, прогресс хранится в телефоне" aria-label="Автономный режим"><span>офлайн</span></button>` : ""}
       <button class="balance-pill" id="balancePill" type="button" aria-label="Сменить валюту">
         <span class="balance-cur" id="balanceCur">${store.me?.currency === "RUB" ? "₽" : "$"}</span>
         <span class="balance-val" id="balanceVal">0</span>
@@ -101,17 +97,8 @@ function renderHeader() {
       </button>
       <a class="top-avatar" href="#/profile" id="topAvatar" aria-label="Профиль"></a>
       <button class="sound-btn" id="soundBtn" type="button" aria-label="${isMuted() ? "Включить звук" : "Выключить звук"}" title="Звук">${soundGlyph()}</button>
-      <button class="flag-btn" id="flagBtn" type="button" aria-label="Валюта">${currencyFlag()}</button>
     </div>`;
   document.getElementById("balancePill").addEventListener("click", openCurrencyModal);
-  document.getElementById("flagBtn").addEventListener("click", openCurrencyModal);
-  document.getElementById("modePill")?.addEventListener("click", () => {
-    toast(
-      "Автономный режим: сервер не нужен, баланс и инвентарь хранятся в этом устройстве",
-      "info",
-      4000,
-    );
-  });
   document.getElementById("soundBtn").addEventListener("click", () => {
     const muted = toggleSound();
     if (!muted) play("click");
