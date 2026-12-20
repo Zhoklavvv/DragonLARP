@@ -1,7 +1,7 @@
 /* Точка входа SPA: шапка, меню, роутер. */
 
-import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js?v=20261217o";
-import { isMuted, onSoundChange, play, toggleSound } from "./sound.js?v=20261217o";
+import { api, AuthRequired, deviceLoginPoll, deviceLoginStart, fmtIn, initApi, onMe, saveSession, store } from "./api.js?v=20261217p";
+import { isMuted, onSoundChange, play, toggleSound } from "./sound.js?v=20261217p";
 import {
   avatarHtml,
   closeModal,
@@ -12,20 +12,20 @@ import {
   openModal,
   setActiveNav,
   toast,
-} from "./ui.js?v=20261217o";
-import * as home from "./views/home.js?v=20261217o";
-import * as slots from "./views/slots.js?v=20261217o";
-import * as plinko from "./views/plinko.js?v=20261217o";
-import * as crash from "./views/crash.js?v=20261217o";
-import * as mines from "./views/mines.js?v=20261217o";
-import * as clicker from "./views/clicker.js?v=20261217o";
-import * as profile from "./views/profile.js?v=20261217o";
-import * as stairs from "./views/stairs.js?v=20261217o";
-import * as roulette from "./views/roulette.js?v=20261217o";
-import * as coinflip from "./views/coinflip.js?v=20261217o";
-import * as shells from "./views/shells.js?v=20261217o";
-import * as cases from "./views/cases.js?v=20261217o";
-import * as upgrade from "./views/upgrade.js?v=20261217o";
+} from "./ui.js?v=20261217p";
+import * as home from "./views/home.js?v=20261217p";
+import * as slots from "./views/slots.js?v=20261217p";
+import * as plinko from "./views/plinko.js?v=20261217p";
+import * as crash from "./views/crash.js?v=20261217p";
+import * as mines from "./views/mines.js?v=20261217p";
+import * as clicker from "./views/clicker.js?v=20261217p";
+import * as profile from "./views/profile.js?v=20261217p";
+import * as stairs from "./views/stairs.js?v=20261217p";
+import * as roulette from "./views/roulette.js?v=20261217p";
+import * as coinflip from "./views/coinflip.js?v=20261217p";
+import * as shells from "./views/shells.js?v=20261217p";
+import * as cases from "./views/cases.js?v=20261217p";
+import * as upgrade from "./views/upgrade.js?v=20261217p";
 
 const VIEWS = {
   home,

@@ -1,7 +1,7 @@
 /* API-клиент, состояние пользователя и форматирование денег. */
 
-import { offlineBoot, offlineCall, offlineCrashSocket, offlineProfile, offlineReset } from "./offline/api.js?v=20261217o";
-import storage from "./storage.js?v=20261217o";
+import { offlineBoot, offlineCall, offlineCrashSocket, offlineProfile, offlineReset } from "./offline/api.js?v=20261217p";
+import storage from "./storage.js?v=20261217p";
 
 export const store = {
   config: null,
