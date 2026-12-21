@@ -262,15 +262,18 @@
 
 /* Темы автоматов — общие для карточек и игровых экранов */
 .theme-candy .slot-art,
+.theme-candy .demo-slot-art,
 .slot-cabinet.theme-candy,
 .game-cover-mini.theme-candy { background: linear-gradient(135deg, #ff8fc7 0%, #ff5b9d 46%, #ffb347 100%); }
 .theme-greek .slot-art,
 .slot-cabinet.theme-greek,
 .game-cover-mini.theme-greek { background: linear-gradient(135deg, #2b3f9e 0%, #5b3fd1 52%, #f2b632 100%); }
 .theme-fruit .slot-art,
+.theme-fruit .demo-slot-art,
 .slot-cabinet.theme-fruit,
 .game-cover-mini.theme-fruit { background: linear-gradient(135deg, #31c48d 0%, #0e9f8a 48%, #f6c445 100%); }
 .theme-santa .slot-art,
+.theme-santa .demo-slot-art,
 .slot-cabinet.theme-santa,
 .game-cover-mini.theme-santa { background: linear-gradient(135deg, #15408a 0%, #2f6bd1 50%, #7d3fc4 100%); }
 .theme-egypt .slot-art,
@@ -280,15 +283,19 @@
 .slot-cabinet.theme-clover,
 .game-cover-mini.theme-clover { background: linear-gradient(135deg, #1d9a5b 0%, #5cc94f 52%, #f4c430 100%); }
 .theme-dogs .slot-art,
+.theme-dogs .demo-slot-art,
 .slot-cabinet.theme-dogs,
 .game-cover-mini.theme-dogs { background: linear-gradient(135deg, #8a5a2b 0%, #c98a3e 52%, #f3c46a 100%); }
 .theme-fishing .slot-art,
+.theme-fishing .demo-slot-art,
 .slot-cabinet.theme-fishing,
 .game-cover-mini.theme-fishing { background: linear-gradient(135deg, #0d4f7c 0%, #1688a8 52%, #6fd3d8 100%); }
 .theme-storm .slot-art,
+.theme-storm .demo-slot-art,
 .slot-cabinet.theme-storm,
 .game-cover-mini.theme-storm { background: linear-gradient(135deg, #1b1f6b 0%, #4a3bc4 52%, #ffd23f 100%); }
 .theme-west .slot-art,
+.theme-west .demo-slot-art,
 .slot-cabinet.theme-west,
 .game-cover-mini.theme-west { background: linear-gradient(135deg, #6b3a1c 0%, #b46b2e 52%, #e8b45c 100%); }
 .theme-plinko .slot-art,
@@ -509,12 +516,10 @@
 
 .slots-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 18px;
 }
 .slot-grid-item { min-width: 0; }
-.slots-grid .slot-card { width: 100%; flex: none; }
-.slots-grid .slot-art { height: 178px; }
 
 .catalog-footer {
   display: grid;
@@ -560,23 +565,49 @@
 .pragmatic-notice > .ic { flex: none; margin-top: 2px; color: #d18b00; }
 .pragmatic-notice b { font-size: 13.5px; }
 .pragmatic-notice p { margin-top: 3px; font-size: 12.5px; line-height: 1.5; color: #7a6030; }
-.demo-slot-card { cursor: pointer; transition: transform 0.16s, box-shadow 0.16s; }
-.demo-slot-card:hover { transform: translateY(-3px); box-shadow: 0 16px 30px rgba(16, 16, 22, 0.18); }
+.demo-slot-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 21px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.22s, box-shadow 0.22s;
+}
+.demo-slot-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); }
+.demo-slot-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .demo-slot-art {
   position: relative;
   display: grid;
   place-items: center;
-  height: 118px;
-  border-radius: 14px;
-  margin-bottom: 10px;
-  font-size: 62px;
-  background: rgba(255, 255, 255, 0.55);
+  aspect-ratio: 3 / 4;
   overflow: hidden;
+  font-size: 64px;
+  background: linear-gradient(135deg, #3a3a48, #62627a);
 }
 .demo-slot-emoji { grid-area: 1 / 1; }
-.demo-slot-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.demo-slot-card h3 { font-size: 15px; }
-.demo-slot-card p { margin-top: 3px; color: #74747f; font-size: 12px; }
+.demo-slot-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s;
+}
+.demo-slot-card:hover .demo-slot-cover { transform: scale(1.045); }
+.demo-slot-info { padding: 12px 14px 15px; }
+.demo-slot-card h3 {
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.5em;
+}
+.demo-slot-card p { margin-top: 3px; color: #74747f; font-size: 12px; font-weight: 600; }
 .demo-slot-open { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; color: #b06f00; font-size: 12px; font-weight: 800; }
 
 .modal-demo-slot { width: min(1100px, 100%); }
@@ -647,7 +678,7 @@
   width: 92px;
   height: 52px;
   border-radius: 10px;
-  background: url("/assets/slots/doghouse-cover.jpg?v=20261217s") center / cover no-repeat;
+  background: url("/assets/slots/doghouse-cover.jpg?v=20261217t") center / cover no-repeat;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75), 0 8px 18px rgba(0, 0, 0, 0.12);
 }
 .game-card.theme-slots .game-emoji { display: none; }

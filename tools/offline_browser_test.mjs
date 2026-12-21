@@ -48,6 +48,8 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".webmanifest": "application/manifest+json",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
   ".woff2": "font/woff2",
   ".svg": "image/svg+xml",
 };
@@ -396,6 +398,16 @@ const demoModal = await evaluate(`(async () => {
   const note = document.querySelector(".demo-slot-note")?.textContent || "";
   const fullscreen = Boolean(document.querySelector(".demo-fullscreen-overlay .modal-demo-slot"));
   const cover = (document.querySelector(".demo-slot-card .demo-slot-cover")?.naturalWidth || 0) > 0;
+  const cards = Array.from(document.querySelectorAll(".demo-slot-card"));
+  const posterUrls = cards.map((card) => card.querySelector(".demo-slot-cover")?.getAttribute("src") || "");
+  const posterWidths = await Promise.all(posterUrls.map((url) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img.naturalWidth);
+    img.onerror = () => resolve(0);
+    img.src = url;
+  })));
+  const artRect = document.querySelector(".demo-slot-card .demo-slot-art")?.getBoundingClientRect();
+  const portrait = Boolean(artRect && artRect.height > artRect.width);
   const closeX = Boolean(document.querySelector(".modal-demo-slot .modal-close"));
   const noReferrer = frame?.getAttribute("referrerpolicy") === "no-referrer";
   const hasExpand = Boolean(document.querySelector("[data-demo-expand]"));
@@ -404,12 +416,30 @@ const demoModal = await evaluate(`(async () => {
   document.querySelector("[data-demo-exit]")?.click();
   const collapsed = !document.querySelector(".demo-slot-expand");
   document.querySelector("[data-demo-close]")?.click();
-  return { url: frame?.src || "", note, fullscreen, cover, closeX, noReferrer, hasExpand, expanded, collapsed };
+  return {
+    url: frame?.src || "",
+    note,
+    fullscreen,
+    cover,
+    closeX,
+    noReferrer,
+    hasExpand,
+    expanded,
+    collapsed,
+    cards: cards.length,
+    postersOk: posterWidths.filter((w) => w > 0).length,
+    allPosters: posterUrls.length > 0 && posterUrls.every((u) => u.includes("/assets/slots/posters/")),
+    portrait,
+  };
 })()`);
 if (!demoModal.url.includes("vs20doghouse")) fail(`демо-фрейм не открылся: ${demoModal.url}`);
 if (!/не влияет/i.test(demoModal.note)) fail("в окне демо нет пометки про баланс");
 if (!demoModal.fullscreen) fail("нет полноэкранного режима окна демо");
 if (!demoModal.cover) fail("у демо-карточек не загрузилась обложка");
+if (demoModal.cards !== 14) fail(`демо-карточек ${demoModal.cards}, ожидалось 14`);
+if (!demoModal.allPosters) fail("не все демо-карточки используют постеры /assets/slots/posters/");
+if (demoModal.postersOk !== 14) fail(`постеры загрузились не у всех: ${demoModal.postersOk}/14`);
+if (!demoModal.portrait) fail("обложка демо-карточки не в портретном формате");
 if (demoModal.closeX) fail("в окне демо остался крестик закрытия");
 if (!demoModal.noReferrer) fail("iframe демо без referrerpolicy=no-referrer — игра не запустится");
 if (!demoModal.hasExpand || !demoModal.expanded || !demoModal.collapsed) fail("кнопка «На весь экран» не переключает режим");

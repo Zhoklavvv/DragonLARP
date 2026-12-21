@@ -3,7 +3,7 @@
 @media (max-width: 1240px) {
   .topnav { gap: 0; margin-left: 0; }
   .topnav a { padding: 8px 11px; font-size: 13px; }
-  .slots-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .slots-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .bets-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .clicker-hero { grid-template-columns: minmax(0, 1fr) 370px; gap: 22px; padding: 26px; }
   .profile-columns { grid-template-columns: minmax(0, 1fr) 326px; }
@@ -11,6 +11,7 @@
 
 @media (max-width: 1120px) {
   .topnav { display: none; }
+  .slots-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .profile-columns { grid-template-columns: 1fr; }
   .profile-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .profile-side .profile-card:nth-child(3) { grid-column: 1 / -1; }
@@ -94,11 +95,9 @@
   .game-emoji-2 { right: 4px; top: 28px; font-size: 30px; }
   .game-card.theme-crash .game-emoji-1 { font-size: 58px; right: 18px; }
 
-  .slots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .slots-grid .slot-art { height: 150px; }
-  .slots-grid .slot-art span { font-size: 44px; }
-  .slots-grid .slot-art span:nth-child(1) { font-size: 48px; }
-  .slots-grid .slot-art span:nth-child(3) { font-size: 38px; }
+  .slots-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .demo-slot-card h3 { font-size: 13.5px; }
+  .demo-slot-info { padding: 11px 12px 13px; }
   .catalog-note { width: 100%; }
 
   .page-head { margin: 2px 0 16px; }
@@ -190,12 +189,12 @@
   .game-emoji-2 { right: 2px; top: 26px; font-size: 24px; }
   .game-card.theme-crash .game-emoji-1 { font-size: 48px; right: 12px; }
 
-  .slots-grid { gap: 10px; }
-  .slots-grid .slot-art { height: 132px; }
-  .slots-grid .slot-art span { font-size: 36px; }
-  .slots-grid .slot-art span:nth-child(1) { font-size: 42px; }
-  .slots-grid .slot-art span:nth-child(3) { font-size: 32px; }
-  .slots-grid .rtp-badge { top: 8px; right: 8px; font-size: 9px; padding: 4px 7px; }
+  .slots-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .demo-slot-card { border-radius: 18px; }
+  .demo-slot-card h3 { font-size: 13px; }
+  .demo-slot-info { padding: 10px 11px 12px; }
+  .demo-slot-card p { font-size: 11px; }
+  .demo-slot-open { margin-top: 8px; font-size: 11.5px; }
   .slot-info { padding: 10px 12px 13px; }
   .slot-info h3 { font-size: 13px; }
   .slot-info p { font-size: 11px; }
@@ -306,11 +305,6 @@
 @media (max-width: 390px) {
   .hero-content h1 { font-size: 25px; }
   .hero-slide { min-height: 350px; }
-  .slots-grid { grid-template-columns: 1fr; }
-  .slots-grid .slot-art { height: 160px; }
-  .slots-grid .slot-art span { font-size: 46px; }
-  .slots-grid .slot-art span:nth-child(1) { font-size: 52px; }
-  .slots-grid .slot-art span:nth-child(3) { font-size: 42px; }
   .game-grid { grid-template-columns: 1fr; }
   .game-card { min-height: 176px; }
   .game-art { width: 40%; }

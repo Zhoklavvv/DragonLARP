@@ -1,5 +1,30 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
+## Каталог слотов: портретные постеры 3:4 и сетка 6/5/4/3/2 (21.12.2026)
+- Карточки демо в `webapp/js/views/slots.js` переведены на портретные постеры
+  `webapp/assets/slots/posters/*.webp` (14 файлов, 440×590 / 440×600 / 293×392,
+  24–42 КБ каждый) — реальные вертикальные обложки игр. URL строятся через
+  `POSTER(name)` с `?v=20261217t`.
+- Разметка карточки: `.demo-slot-art` (постер, `aspect-ratio: 3 / 4`,
+  `object-fit: cover`) + `.demo-slot-info` (название, подзаголовок, «Открыть демо»);
+  emoji остаётся fallback-подложкой, `onerror` убирает битую картинку. Добавлены
+  `aria-label`, `decoding="async"`, `:focus-visible`.
+- Сетка `.slots-grid`: 6 колонок на десктопе, 5 при ≤1240px, 4 при ≤1120px,
+  3 при ≤760px, 2 при ≤480px (раньше было 4/3/2/1). На 360px и 412px — 2 колонки.
+- Кнопка «Слоты Pragmatic» на главной по-прежнему использует
+  `assets/slots/doghouse-cover.jpg?v=20261217t` (иконка 92×52). Остальные 13
+  `*-cover.jpg` в `webapp/assets/slots/` теперь не используются (не удалялись).
+- Версия кеша `20261217s` → `20261217t`: `app/config.py`, `webapp/index.html`,
+  все импорты `webapp/js/**/*.js`, `home.css`, `slots.js`.
+- `tools/offline_browser_test.mjs` расширен: 14 демо-карточек, все `src` из
+  `/assets/slots/posters/`, загружено 14/14 постеров, `.demo-slot-art` портретный.
+- Проверки (запущены в этой сессии): `node --check` всех `webapp/js/**/*.js` — OK;
+  `compileall app` — OK; `offline_test.mjs` — 427 проверок, 0 ошибок;
+  `storage_test.mjs` — 14/0; `offline_browser_test.mjs` — `OFFLINE BROWSER OK`.
+  Скриншоты `slots-desktop.jpg` (1440px, 6 колонок), `slots-mobile.jpg` (412px,
+  2 колонки), `slots-narrow.jpg` (360px, 2 колонки) сняты `slots_shot.mjs`:
+  все 14 постеров загружены.
+- APK/IPA не пересобирались; в реальном Telegram не проверялось.
 
 ## Возврат к обычному дизайну, панель выше, обложки без растяжения (21.12.2026)
 - Убран белый фон `.topbar` и бежевый фон `.view` из `home.css` — шапка снова

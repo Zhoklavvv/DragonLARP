@@ -2,10 +2,12 @@
    Играют на стороне провайдера с его виртуальными кредитами:
    баланс Dragon LARP здесь не списывается и не пополняется. */
 
-import { escapeHtml, icon, openModal } from "../ui.js?v=20261217s";
+import { escapeHtml, icon, openModal } from "../ui.js?v=20261217t";
 
 const GAME_URL = (symbol) =>
   `https://demogamesfree.pragmaticplay.net/gs2c/openGame.do?gameSymbol=${symbol}&websiteUrl=https%3A%2F%2Fdemogamesfree.pragmaticplay.net&jurisdiction=99&lobby_url=https%3A%2F%2Fwww.pragmaticplay.com%2Fru%2F&lang=ru&cur=RUB`;
+
+const POSTER = (name) => `/assets/slots/posters/${name}.webp?v=20261217t`;
 
 const DEMOS = [
   {
@@ -14,7 +16,7 @@ const DEMOS = [
     subtitle: "Собаки · Pragmatic Play",
     emoji: "🐶",
     theme: "dogs",
-    cover: "/assets/slots/doghouse-cover.jpg?v=20261217s",
+    cover: POSTER("doghouse"),
     url: GAME_URL("vs20doghouse"),
   },
   {
@@ -23,7 +25,7 @@ const DEMOS = [
     subtitle: "Собаки · Megaways",
     emoji: "🐕",
     theme: "dogs",
-    cover: "/assets/slots/doghouse-megaways-cover.jpg?v=20261217s",
+    cover: POSTER("doghouse-megaways"),
     url: GAME_URL("vswaysdogs"),
   },
   {
@@ -32,7 +34,7 @@ const DEMOS = [
     subtitle: "Собаки · Multihold",
     emoji: "🦮",
     theme: "dogs",
-    cover: "/assets/slots/doghouse-multihold-cover.jpg?v=20261217s",
+    cover: POSTER("doghouse-multihold"),
     url: GAME_URL("vs20doghousemh"),
   },
   {
@@ -41,7 +43,7 @@ const DEMOS = [
     subtitle: "Зевс · Pragmatic Play",
     emoji: "⚡",
     theme: "storm",
-    cover: "/assets/slots/olympus-cover.jpg?v=20261217s",
+    cover: POSTER("olympus"),
     url: GAME_URL("vs20olympgate"),
   },
   {
@@ -50,7 +52,7 @@ const DEMOS = [
     subtitle: "Фрукты · Pragmatic Play",
     emoji: "🍇",
     theme: "fruit",
-    cover: "/assets/slots/bonanza-cover.jpg?v=20261217s",
+    cover: POSTER("bonanza"),
     url: GAME_URL("vs20fruitsw"),
   },
   {
@@ -59,7 +61,7 @@ const DEMOS = [
     subtitle: "Рождество · Pragmatic Play",
     emoji: "🎄",
     theme: "santa",
-    cover: "/assets/slots/bonanza-xmas-cover.jpg?v=20261217s",
+    cover: POSTER("bonanza-xmas"),
     url: GAME_URL("vs20swbxms2500"),
   },
   {
@@ -68,7 +70,7 @@ const DEMOS = [
     subtitle: "Рыбалка · Pragmatic Play",
     emoji: "🎣",
     theme: "fishing",
-    cover: "/assets/slots/bigbass-cover.jpg?v=20261217s",
+    cover: POSTER("bigbass"),
     url: GAME_URL("vs10bbbonanza"),
   },
   {
@@ -77,7 +79,7 @@ const DEMOS = [
     subtitle: "Волк · Pragmatic Play",
     emoji: "🐺",
     theme: "west",
-    cover: "/assets/slots/wolfgold-cover.jpg?v=20261217s",
+    cover: POSTER("wolfgold"),
     url: GAME_URL("vs25wolfgold"),
   },
   {
@@ -86,7 +88,7 @@ const DEMOS = [
     subtitle: "Конфеты · Pragmatic Play",
     emoji: "🍬",
     theme: "candy",
-    cover: "/assets/slots/sugarrush-cover.jpg?v=20261217s",
+    cover: POSTER("sugarrush"),
     url: GAME_URL("vs20sugarrush"),
   },
   {
@@ -95,7 +97,7 @@ const DEMOS = [
     subtitle: "Фрукты ×1000 · Pragmatic Play",
     emoji: "🍉",
     theme: "fruit",
-    cover: "/assets/slots/bonanza1000-cover.jpg?v=20261217s",
+    cover: POSTER("bonanza-1000"),
     url: GAME_URL("vs20fruitswx"),
   },
   {
@@ -104,7 +106,7 @@ const DEMOS = [
     subtitle: "Карамель · Pragmatic Play",
     emoji: "🍬",
     theme: "candy",
-    cover: "/assets/slots/sugarmegarush-cover.jpg?v=20261217s",
+    cover: POSTER("sugar-megarush"),
     url: GAME_URL("vs20mgsugarush"),
   },
   {
@@ -113,7 +115,7 @@ const DEMOS = [
     subtitle: "Конфеты · Super Scatter",
     emoji: "🍭",
     theme: "candy",
-    cover: "/assets/slots/sugarrushss-cover.jpg?v=20261217s",
+    cover: POSTER("sugar-rush-ss"),
     url: GAME_URL("vs20sugrushss"),
   },
   {
@@ -122,7 +124,7 @@ const DEMOS = [
     subtitle: "Собаки ×1000 · Pragmatic Play",
     emoji: "🐕",
     theme: "dogs",
-    cover: "/assets/slots/dogmegaways1000-cover.jpg?v=20261217s",
+    cover: POSTER("dog-megaways-1000"),
     url: GAME_URL("vswaysdh1000"),
   },
   {
@@ -131,7 +133,7 @@ const DEMOS = [
     subtitle: "Зевс · Super Scatter",
     emoji: "⚡",
     theme: "storm",
-    cover: "/assets/slots/olympusss-cover.jpg?v=20261217s",
+    cover: POSTER("olympus-ss"),
     url: GAME_URL("vs20olympgold"),
   },
 ];
@@ -156,14 +158,16 @@ export async function render(root) {
     <div class="slots-grid" id="pragmaticGrid">
       ${DEMOS.map(
         (d) => `
-        <article class="slot-grid-item demo-slot-card theme-${d.theme}" data-demo="${d.id}" role="button" tabindex="0">
+        <article class="slot-grid-item demo-slot-card theme-${d.theme}" data-demo="${d.id}" role="button" tabindex="0" aria-label="${escapeHtml(d.name)} — открыть демо">
           <div class="demo-slot-art">
-            <span class="demo-slot-emoji">${d.emoji}</span>
-            <img class="demo-slot-cover" src="${escapeHtml(d.cover)}" alt="" loading="lazy" onerror="this.remove()">
+            <span class="demo-slot-emoji" aria-hidden="true">${d.emoji}</span>
+            <img class="demo-slot-cover" src="${escapeHtml(d.cover)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">
           </div>
-          <h3>${escapeHtml(d.name)}</h3>
-          <p>${escapeHtml(d.subtitle)}</p>
-          <span class="demo-slot-open">${icon("spark", 15)} Открыть демо</span>
+          <div class="demo-slot-info">
+            <h3>${escapeHtml(d.name)}</h3>
+            <p>${escapeHtml(d.subtitle)}</p>
+            <span class="demo-slot-open">${icon("spark", 15)} Открыть демо</span>
+          </div>
         </article>`,
       ).join("")}
     </div>

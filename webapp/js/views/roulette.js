@@ -1,9 +1,9 @@
 /* Рулетка: 15 секторов, ставки на цвет или число. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217s";
-import { BetControl } from "../components.js?v=20261217s";
-import { play } from "../sound.js?v=20261217s";
-import { icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217s";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217t";
+import { BetControl } from "../components.js?v=20261217t";
+import { play } from "../sound.js?v=20261217t";
+import { icon, showGameResult, toast, winKicker } from "../ui.js?v=20261217t";
 
 const FALLBACK_WHEEL = [0, 1, 8, 2, 9, 3, 10, 4, 11, 5, 12, 6, 13, 7, 14];
 const SPIN_MS = 4400;
