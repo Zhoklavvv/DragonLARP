@@ -1,9 +1,9 @@
 /* Монетка: орёл или решка, выплата ×1.94. */
 
-import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217r";
-import { BetControl } from "../components.js?v=20261217r";
-import { play } from "../sound.js?v=20261217r";
-import { icon, showGameResult, toast } from "../ui.js?v=20261217r";
+import { api, fmt, haptic, onMe, store } from "../api.js?v=20261217s";
+import { BetControl } from "../components.js?v=20261217s";
+import { play } from "../sound.js?v=20261217s";
+import { icon, showGameResult, toast } from "../ui.js?v=20261217s";
 
 const FLIP_MS = 2400;
 

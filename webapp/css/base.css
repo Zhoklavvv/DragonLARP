@@ -309,7 +309,7 @@ h1, h2, h3, h4, p { margin: 0; }
   z-index: 55;
   left: 10px;
   right: 10px;
-  bottom: 10px;
+  bottom: 22px;
   height: 64px;
   padding: 6px;
   border-radius: 22px;
@@ -337,6 +337,13 @@ h1, h2, h3, h4, p { margin: 0; }
 }
 .bottom-link.active { color: #1a1300; background: linear-gradient(135deg, #ffc233, #ff9800); }
 .bottom-link span { line-height: 1; }
+
+/* Панель выезжает снизу при появлении, а не резко мигает. */
+@keyframes bottomnav-in {
+  from { transform: translateY(calc(100% + 22px)); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.bottomnav:not(:empty) { animation: bottomnav-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 /* ------------------------------------------------------------------ кнопки и карточки */
 
