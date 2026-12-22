@@ -65,23 +65,27 @@ jobs:
           set -eu
           mkdir -p data logs
 
-          ./cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate > logs/cloudflared.log 2>&1 &
-          echo $! > logs/cloudflared.pid
+          start_stack() {
+            rm -f logs/cloudflared.log logs/server.log
+            ./cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate > logs/cloudflared.log 2>&1 &
+            echo $! > logs/cloudflared.pid
 
-          URL=""
-          for i in $(seq 1 60); do
-            URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' logs/cloudflared.log | head -n 1 || true)
-            if [ -n "$URL" ]; then break; fi
-            sleep 2
-          done
-          if [ -z "$URL" ]; then
-            cat logs/cloudflared.log
-            echo "cloudflared URL not found" >&2
-            exit 1
-          fi
-          echo "Tunnel: $URL"
+            URL=""
+            for i in $(seq 1 45); do
+              URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' logs/cloudflared.log | head -n 1 || true)
+              if [ -n "$URL" ]; then break; fi
+              sleep 2
+            done
+            if [ -z "$URL" ]; then
+              cat logs/cloudflared.log
+              echo "cloudflared URL not found" >&2
+              return 1
+            fi
+            echo "Tunnel: $URL"
+            # Даём Cloudflare создать DNS-запись, чтобы первые curl не получили NXDOMAIN.
+            sleep 15
 
-          cat > .env <<EOF
+            cat > .env <<EOF
           BOT_TOKEN=$BOT_TOKEN
           BOT_USERNAME=dragonlarp_bot
           WEBAPP_URL=$URL
@@ -96,26 +100,47 @@ jobs:
           CRASH_SPECIAL_AT=2026-12-22T20:20:00Z
           CRASH_SPECIAL_MULTIPLIER=10000
           EOF
-          chmod 600 .env
+            chmod 600 .env
 
-          python run.py > logs/server.log 2>&1 &
-          echo $! > logs/server.pid
+            python run.py > logs/server.log 2>&1 &
+            echo $! > logs/server.pid
+            for i in $(seq 1 60); do
+              if curl -fsS http://127.0.0.1:8000/api/health >/dev/null 2>&1; then return 0; fi
+              sleep 2
+            done
+            echo "local server health check failed" >&2
+            tail -n 20 logs/server.log || true
+            return 1
+          }
 
-          for i in $(seq 1 60); do
-            if curl -fsS http://127.0.0.1:8000/api/health >/dev/null 2>&1; then break; fi
+          stop_stack() {
+            if [ -f logs/server.pid ]; then kill "$(cat logs/server.pid)" 2>/dev/null || true; fi
+            if [ -f logs/cloudflared.pid ]; then kill "$(cat logs/cloudflared.pid)" 2>/dev/null || true; fi
             sleep 2
-          done
-          curl -fsS http://127.0.0.1:8000/api/health
+          }
 
-          # DNS/cloudflared иногда регистрируется с задержкой — ждём до ~3 минут.
+          # Быстрый туннель иногда не поднимается с первого раза — пробуем новый cloudflared.
           TUNNEL_OK=0
-          for i in $(seq 1 60); do
-            if curl -fsS --max-time 10 "$URL/api/health" >/dev/null 2>&1; then TUNNEL_OK=1; break; fi
-            sleep 3
+          for attempt in 1 2 3 4 5; do
+            echo "=== tunnel attempt $attempt ==="
+            if ! start_stack; then
+              stop_stack
+              continue
+            fi
+            CODE="000"
+            for i in $(seq 1 25); do
+              CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$URL/api/health" 2>/dev/null || true)
+              if [ "$CODE" = "200" ]; then TUNNEL_OK=1; break; fi
+              if [ $((i % 5)) -eq 0 ]; then echo "tunnel check $i: HTTP $CODE"; fi
+              sleep 3
+            done
+            if [ "$TUNNEL_OK" -eq 1 ]; then break; fi
+            echo "tunnel check failed on attempt $attempt (last HTTP $CODE); restarting cloudflared" >&2
+            tail -n 12 logs/cloudflared.log || true
+            stop_stack
           done
           if [ "$TUNNEL_OK" -ne 1 ]; then
-            echo "tunnel health check failed" >&2
-            tail -n 20 logs/cloudflared.log
+            echo "tunnel health check failed on all attempts" >&2
             exit 1
           fi
           curl -fsS "$URL/api/health"
