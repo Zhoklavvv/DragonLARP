@@ -2,7 +2,8 @@
 
 Множитель растёт как exp(0.07 * t). Точка краша: 0.97 / (1 - U),
 минимум 1.00x, максимум 1000x. Это даёт RTP ~97% при кэшауте на любом
-фиксированном коэффициенте.
+фиксированном коэффициенте. Особый раунд (CRASH_SPECIAL_AT /
+CRASH_SPECIAL_MULTIPLIER) взлетает в заданное время с заданной точкой краша.
 """
 
 from __future__ import annotations
@@ -15,14 +16,31 @@ import math
 import random
 import time
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 from fastapi import WebSocket
 
-from .. import economy
+from .. import config, economy
 
 log = logging.getLogger("crash")
 RNG = random.SystemRandom()
+
+
+def _parse_special_at(raw: str) -> float | None:
+    """Разобрать ISO-время особого раунда (с таймзоной) в epoch-секунды."""
+    raw = (raw or "").strip()
+    if not raw:
+        return None
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        log.warning("CRASH_SPECIAL_AT: неверный формат %r — особый раунд отключён", raw)
+        return None
+    if dt.tzinfo is None:
+        log.warning("CRASH_SPECIAL_AT: нет таймзоны в %r — особый раунд отключён", raw)
+        return None
+    return dt.timestamp()
 
 
 @dataclass
@@ -43,6 +61,10 @@ class CrashManager:
     CRASH_SECONDS = 4.0
     GROWTH = 0.07
     HISTORY_LEN = 24
+    MAX_CRASH_POINT = 1000.0
+    DEFAULT_SPECIAL_MULTIPLIER = 10000.0
+    # Минимальная фаза ставок, если до особого взлёта осталось меньше секунд.
+    SPECIAL_MIN_WAIT = 3.0
 
     DEMO_NAMES = [
         "Vladislav U.",
@@ -75,6 +97,19 @@ class CrashManager:
         self._bc_lock = asyncio.Lock()
         self._demo_seq = 0
         self._bootstrapped = False
+        self._special_at = _parse_special_at(config.CRASH_SPECIAL_AT)
+        self._special_multiplier = (
+            config.CRASH_SPECIAL_MULTIPLIER
+            if config.CRASH_SPECIAL_MULTIPLIER > 1.0
+            else self.DEFAULT_SPECIAL_MULTIPLIER
+        )
+        self._special_done = False
+        if self._special_at is not None:
+            log.info(
+                "Crash special round configured: at=%s multiplier=%.2fx",
+                datetime.fromtimestamp(self._special_at).astimezone().isoformat(timespec="seconds"),
+                self._special_multiplier,
+            )
 
     # ------------------------------------------------------------------ lifecycle
     async def start(self) -> None:
@@ -111,13 +146,14 @@ class CrashManager:
 
     # ------------------------------------------------------------------ phases
     async def _waiting_phase(self) -> None:
+        crash_point, wait_ends = self._plan_round(time.time())
         async with self._lock:
             self.round_id += 1
             self.state = "waiting"
-            self.crash_point = self._generate_crash_point()
+            self.crash_point = crash_point
             self.bets = []
             self.start_time = 0.0
-            self.wait_ends = time.time() + self.WAIT_SECONDS
+            self.wait_ends = wait_ends
             self._spawn_demo_bets()
         while time.time() < self.wait_ends:
             await self.broadcast()
@@ -163,7 +199,50 @@ class CrashManager:
     def _generate_crash_point(cls) -> float:
         u = RNG.random()
         raw = 0.97 / (1.0 - u)
-        return min(1000.0, max(1.0, math.floor(raw * 100) / 100))
+        return min(cls.MAX_CRASH_POINT, max(1.0, math.floor(raw * 100) / 100))
+
+    # ------------------------------------------------------------------ special round
+    @classmethod
+    def _special_lead_seconds(cls) -> float:
+        """За сколько до особого времени начинать фазу ставок особого раунда.
+
+        Запас должен покрывать худший обычный раунд: ставки, полёт до MAX_CRASH_POINT
+        и паузу после краша, плюс 10 секунд. Тогда ни один обычный раунд, начатый до
+        этого окна, не помешает особому взлететь ровно в CRASH_SPECIAL_AT.
+        """
+        return (
+            cls.WAIT_SECONDS
+            + math.log(cls.MAX_CRASH_POINT) / cls.GROWTH
+            + cls.CRASH_SECONDS
+            + 10.0
+        )
+
+    def _claim_special_round(self, now: float) -> float | None:
+        """Вернуть точку краша особого раунда, если сейчас его окно; иначе None."""
+        if self._special_done or self._special_at is None:
+            return None
+        if now > self._special_at:
+            self._special_done = True
+            log.info("Crash special round time already passed — skipped")
+            return None
+        if now < self._special_at - self._special_lead_seconds():
+            return None
+        self._special_done = True
+        log.info(
+            "Crash special round armed: crash_point=%.2fx, takeoff in %.1fs",
+            self._special_multiplier,
+            self._special_at - now,
+        )
+        return self._special_multiplier
+
+    def _plan_round(self, now: float) -> tuple[float, float]:
+        """Точка краша и время конца фазы ставок для нового раунда."""
+        special_point = self._claim_special_round(now)
+        if special_point is not None:
+            assert self._special_at is not None
+            # Особый раунд держит ставки до точного времени взлёта (минимум SPECIAL_MIN_WAIT).
+            return special_point, max(self._special_at, now + self.SPECIAL_MIN_WAIT)
+        return self._generate_crash_point(), now + self.WAIT_SECONDS
 
     # ------------------------------------------------------------------ demo room
     def _spawn_demo_bets(self) -> None:

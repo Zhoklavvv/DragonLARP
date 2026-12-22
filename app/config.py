@@ -60,6 +60,11 @@ WEBAPP_CACHE_VERSION: str = "20261217t"
 # (JS Number.MAX_SAFE_INTEGER ~ $90 трлн; реальный верхний лимит не задаётся).
 LEGACY_UNLIMITED_MAX_BET_CENTS: int = (1 << 53) - 1
 
+# Особый раунд Crash: ISO-время взлёта (с таймзоной, напр. 2026-12-22T20:20:00Z)
+# и множитель его краша. Пустое время — особых раундов нет.
+CRASH_SPECIAL_AT: str = os.getenv("CRASH_SPECIAL_AT", "").strip()
+CRASH_SPECIAL_MULTIPLIER: float = float(os.getenv("CRASH_SPECIAL_MULTIPLIER", "0") or 0)
+
 
 def webapp_entry_url() -> str:
     """URL входа Mini App с версией, чтобы Telegram открывал свежую сборку."""

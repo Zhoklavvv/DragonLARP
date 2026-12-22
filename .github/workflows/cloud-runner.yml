@@ -92,6 +92,9 @@ jobs:
           USD_RUB_RATE=90
           START_BALANCE_CENTS=12500
           ADMIN_IDS=6646618952
+          # 23:20 МСК 22.12.2026 — особый раунд Crash с крашем x10000 (взлёт 20:20 UTC).
+          CRASH_SPECIAL_AT=2026-12-22T20:20:00Z
+          CRASH_SPECIAL_MULTIPLIER=10000
           EOF
           chmod 600 .env
 
