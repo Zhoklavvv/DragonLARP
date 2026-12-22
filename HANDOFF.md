@@ -1,5 +1,28 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
+## Возврат с localhost на облачный домен GitHub Actions (22.12.2026)
+- Локальный `run.py` (PID 1452/6868, порт 8000, запущен 22.12 16:50) остановлен —
+  он конфликтовал с облачным ботом (`TelegramConflictError` в логе облачного run
+  51058442847). Порт 8000 свободен, локальных `cloudflared` нет.
+- Первый ручной запуск workflow 51153428962 упал на проверке туннеля
+  (`tunnel health check failed` через 60 с; сам cloudflared был healthy).
+  В `.github/workflows/cloud-runner.yml` ожидание туннеля увеличено с 30×2 с
+  до 60×3 с с `--max-time 10` (коммит `bd81d27`, запушен).
+- Второй запуск 51154130468: шаг «Start tunnel, server and bot» — success,
+  «Keep the game online» — in_progress. Туннель:
+  `https://vsnet-sun-rap-latino.trycloudflare.com`.
+- Проверено снаружи через туннель: `/api/health` → `{"status":"ok"}`,
+  `/api/config` → ok, `/` отдаёт `app.js?v=20261217t`, `slots.js?v=20261217t`
+  содержит 14 `POSTER(...)`, постер `doghouse.webp` → 200 `image/webp`.
+  Кнопка меню бота (`getChatMenuButton`) —
+  `https://vsnet-sun-rap-latino.trycloudflare.com/?v=20261217t`.
+- В локальном `.env` `WEBAPP_URL` обновлён на новый туннель (был мёртвый
+  `citysearch-pubmed-mattress-hostel`). Следующий плановый запуск (cron
+  `3 */5 * * *`) сменит URL и заново обновит кнопку бота.
+- В рабочей копии остались незакоммиченные локальные правки `app/bot.py`
+  (прокси из env), `app/main.py` (алиас `/health`), `requirements.txt`
+  (`aiohttp-socks`) — не коммитились и в облако не попали.
+
 ## Каталог слотов: портретные постеры 3:4 и сетка 6/5/4/3/2 (21.12.2026)
 - Карточки демо в `webapp/js/views/slots.js` переведены на портретные постеры
   `webapp/assets/slots/posters/*.webp` (14 файлов, 440×590 / 440×600 / 293×392,
