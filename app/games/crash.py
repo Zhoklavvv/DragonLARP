@@ -65,6 +65,7 @@ class CrashManager:
     DEFAULT_SPECIAL_MULTIPLIER = 10000.0
     # Минимальная фаза ставок, если до особого взлёта осталось меньше секунд.
     SPECIAL_MIN_WAIT = 3.0
+    SPECIAL_META_KEY = "crash_special"
 
     DEMO_NAMES = [
         "Vladislav U.",
@@ -122,6 +123,7 @@ class CrashManager:
                     {"round_id": -12 + i, "crash_point": self._generate_crash_point()}
                 )
             self._bootstrapped = True
+        await self.load_special()
         self._task = asyncio.create_task(self._run(), name="crash-loop")
 
     async def stop(self) -> None:
@@ -156,6 +158,8 @@ class CrashManager:
             self.wait_ends = wait_ends
             self._spawn_demo_bets()
         while time.time() < self.wait_ends:
+            # Админ может поставить особую точку прямо во время фазы ставок.
+            self._arm_special_if_due(time.time())
             await self.broadcast()
             await asyncio.sleep(0.5)
         await self.broadcast()
@@ -223,11 +227,13 @@ class CrashManager:
             return None
         if now > self._special_at:
             self._special_done = True
+            self._mark_special_done()
             log.info("Crash special round time already passed — skipped")
             return None
         if now < self._special_at - self._special_lead_seconds():
             return None
         self._special_done = True
+        self._mark_special_done()
         log.info(
             "Crash special round armed: crash_point=%.2fx, takeoff in %.1fs",
             self._special_multiplier,
@@ -243,6 +249,121 @@ class CrashManager:
             # Особый раунд держит ставки до точного времени взлёта (минимум SPECIAL_MIN_WAIT).
             return special_point, max(self._special_at, now + self.SPECIAL_MIN_WAIT)
         return self._generate_crash_point(), now + self.WAIT_SECONDS
+
+    def _arm_special_if_due(self, now: float) -> None:
+        """Перевести уже идущую фазу ставок в особую, если наступило её окно."""
+        if self._special_done or self._special_at is None or self.state != "waiting":
+            return
+        special_point = self._claim_special_round(now)
+        if special_point is None:
+            return
+        self.crash_point = special_point
+        self.wait_ends = max(self._special_at, now + self.SPECIAL_MIN_WAIT)
+        log.info("Crash special round armed mid-wait: wait_ends=%.1f", self.wait_ends)
+
+    # ------------------------------------------------------------------ special persistence / admin
+    async def _save_special_meta(self, payload: dict[str, Any]) -> None:
+        from ..db import db
+
+        async with db.tx() as conn:
+            await conn.execute(
+                "INSERT OR REPLACE INTO app_meta(key, value) VALUES (?, ?)",
+                (self.SPECIAL_META_KEY, json.dumps(payload, ensure_ascii=False)),
+            )
+
+    def _mark_special_done(self) -> None:
+        """Пометить особую точку использованной, чтобы рестарт не повторил её."""
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return  # чистые проверки расписания без event loop
+        async def _write() -> None:
+            try:
+                await self._save_special_meta({"status": "done", "ts": time.time()})
+            except Exception:  # noqa: BLE001
+                log.exception("crash special done persist failed")
+
+        asyncio.create_task(_write())
+
+    async def load_special(self) -> None:
+        """Загрузить запланированную точку из БД (приоритет) или env CRASH_SPECIAL_AT."""
+        from ..db import db
+
+        self._special_at = None
+        self._special_done = False
+        now = time.time()
+        row = await db.fetchone(
+            "SELECT value FROM app_meta WHERE key = ?", (self.SPECIAL_META_KEY,)
+        )
+        if row:
+            try:
+                data = json.loads(row["value"])
+                at = float(data["at"])
+                mult = float(data["multiplier"])
+                status = data.get("status")
+            except (ValueError, TypeError, KeyError, json.JSONDecodeError):
+                log.warning("crash_special: не удалось разобрать запись app_meta")
+                at, mult, status = None, None, None
+            if status == "scheduled" and at is not None and mult is not None and at > now:
+                self._special_at = at
+                self._special_multiplier = mult
+                log.info("Crash special loaded from DB: at=%.0f multiplier=%.2fx", at, mult)
+                return
+            if status == "scheduled":
+                await self._save_special_meta({"status": "done", "ts": now})
+
+        env_at = _parse_special_at(config.CRASH_SPECIAL_AT)
+        if env_at is not None and env_at > now:
+            self._special_at = env_at
+            self._special_multiplier = (
+                config.CRASH_SPECIAL_MULTIPLIER
+                if config.CRASH_SPECIAL_MULTIPLIER > 1.0
+                else self.DEFAULT_SPECIAL_MULTIPLIER
+            )
+            log.info("Crash special loaded from env: at=%.0f multiplier=%.2fx", env_at, self._special_multiplier)
+
+    async def schedule_special(self, at: float, multiplier: float) -> None:
+        """Запланировать особый раунд из админской команды и сохранить в БД."""
+        self._special_at = at
+        self._special_multiplier = multiplier
+        self._special_done = False
+        await self._save_special_meta(
+            {"at": at, "multiplier": multiplier, "status": "scheduled", "ts": time.time()}
+        )
+        self._arm_special_if_due(time.time())
+        log.info("Crash special scheduled via bot: at=%.0f multiplier=%.2fx", at, multiplier)
+
+    async def cancel_special(self) -> tuple[bool, str]:
+        """Отменить запланированный (ещё не взлетевший) особый раунд."""
+        if (
+            self.state == "running"
+            and self._special_at is not None
+            and self.crash_point == self._special_multiplier
+        ):
+            return False, "Особый раунд уже в полёте — отменить его нельзя."
+        now = time.time()
+        if (
+            self._special_done
+            and self.state == "waiting"
+            and self.crash_point == self._special_multiplier
+        ):
+            self.crash_point = self._generate_crash_point()
+            self.wait_ends = now + self.WAIT_SECONDS
+        self._special_at = None
+        self._special_done = False
+        await self._save_special_meta({"status": "cancelled", "ts": now})
+        log.info("Crash special cancelled via bot")
+        return True, "Особый раунд отменён, расписание очищено."
+
+    def special_info(self) -> dict[str, Any] | None:
+        if self._special_at is None:
+            return None
+        return {
+            "at": self._special_at,
+            "multiplier": self._special_multiplier,
+            "done": self._special_done,
+            "state": self.state,
+        }
 
     # ------------------------------------------------------------------ demo room
     def _spawn_demo_bets(self) -> None:

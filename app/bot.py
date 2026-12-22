@@ -6,9 +6,11 @@ import asyncio
 import contextlib
 import html
 import logging
+import os
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.client.default import DefaultBotProperties
+from aiogram.client.session.aiohttp import AiohttpSession
 from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     BotCommand,
@@ -21,6 +23,7 @@ from aiogram.types import (
 )
 
 from . import admin_ops, config, device_login, economy
+from .games.crash import crash_manager
 
 log = logging.getLogger("bot")
 
@@ -159,7 +162,9 @@ async def _cmd_help(message: Message) -> None:
     if message.from_user is not None and int(message.from_user.id) in config.ADMIN_IDS:
         text += (
             "\n\nАдмин (только владелец):\n"
-            "/topup ID СУММА [rub|usd] — пополнить баланс игрока"
+            "/topup ID СУММА [rub|usd] — пополнить баланс игрока\n"
+            "/crashx X ВРЕМЯ — особый краш в заданное время (МСК)\n"
+            "/crashx — статус, /crashx off — отменить"
         )
     await message.answer(text)
 
@@ -207,6 +212,31 @@ async def _cmd_topup(message: Message) -> None:
     await message.answer(admin_ops.format_topup_result(result, req))
 
 
+async def _cmd_crashx(message: Message) -> None:
+    """Админская команда: назначить/показать/отменить особый раунд Crash."""
+    user = message.from_user
+    if user is None or int(user.id) not in config.ADMIN_IDS:
+        await message.answer("⛔ Команда недоступна.")
+        return
+    try:
+        req = admin_ops.parse_crash_special(message.text or "")
+    except admin_ops.CrashCommandError as exc:
+        await message.answer(
+            f"⚠️ {html.escape(str(exc))}\n\n{admin_ops.CRASH_SPECIAL_USAGE}"
+        )
+        return
+    if req.kind == "status":
+        await message.answer(admin_ops.format_crash_special_status(crash_manager.special_info()))
+        return
+    if req.kind == "off":
+        ok, note = await crash_manager.cancel_special()
+        await message.answer(("✅ " if ok else "⚠️ ") + html.escape(note))
+        return
+    replaced = crash_manager.special_info() is not None
+    await crash_manager.schedule_special(req.at, req.multiplier)
+    await message.answer(admin_ops.format_crash_special_set(req, replaced=replaced))
+
+
 async def _any_text(message: Message) -> None:
     await message.answer("Нажми /start, чтобы открыть мини-приложение.", reply_markup=_webapp_keyboard())
 
@@ -216,7 +246,19 @@ async def start_bot() -> None:
     if not config.BOT_TOKEN:
         log.warning("BOT_TOKEN не задан — Telegram-бот не запущен (доступен dev-режим в браузере)")
         return
-    _bot = Bot(config.BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML"))
+    proxy = (
+        os.getenv("HTTPS_PROXY")
+        or os.getenv("https_proxy")
+        or os.getenv("HTTP_PROXY")
+        or os.getenv("http_proxy")
+        or None
+    )
+    session = AiohttpSession(proxy=proxy) if proxy else None
+    _bot = Bot(
+        config.BOT_TOKEN,
+        session=session,
+        default=DefaultBotProperties(parse_mode="HTML"),
+    )
     _dp = Dispatcher()
     _dp.message.register(_cmd_start, CommandStart())
     _dp.message.register(_cmd_play, Command("play"))
@@ -224,6 +266,7 @@ async def start_bot() -> None:
     _dp.message.register(_cmd_login, Command("login"))
     _dp.message.register(_cmd_help, Command("help"))
     _dp.message.register(_cmd_topup, Command("topup"))
+    _dp.message.register(_cmd_crashx, Command("crashx"))
     _dp.callback_query.register(_on_login_confirm, F.data.startswith("dl:"))
     _dp.message.register(_any_text, F.text)
 

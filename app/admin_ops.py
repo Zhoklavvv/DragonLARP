@@ -10,7 +10,9 @@ from __future__ import annotations
 import html
 import math
 import re
+import time
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from . import config, economy
@@ -265,4 +267,158 @@ def format_topup_result(result: dict[str, Any], req: TopupRequest) -> str:
         f"Стало: <b>{_usd(int(result['after_cents']))}</b>\n"
         f"Начислено: <b>+{_usd(int(result['cents']))}</b> "
         f"(≈ {_rub(int(result['cents']), rate)})"
+    )
+
+
+# --------------------------------------------------------------------------- админский Crash
+
+MSK = timezone(timedelta(hours=3))  # в Москве переходов на летнее время нет
+MIN_CRASH_MULTIPLIER = 1.01
+# Ограничение против переполнения INT64 при выплате (ставка * x) и разумного x.
+MAX_CRASH_MULTIPLIER = 100_000.0
+
+CRASH_SPECIAL_USAGE = (
+    "Формат:\n"
+    "<code>/crashx &lt;x&gt; &lt;HH:MM&gt;</code> — сегодня по МСК (если прошло — завтра)\n"
+    "<code>/crashx &lt;x&gt; DD.MM.YYYY HH:MM</code> — точная дата и время по МСК\n"
+    "<code>/crashx &lt;x&gt; YYYY-MM-DDTHH:MM+03:00</code> — ISO с таймзоной\n"
+    "<code>/crashx</code> — показать точку, <code>/crashx off</code> — отменить\n"
+    "Примеры: <code>/crashx 10000 23:20</code>, "
+    "<code>/crashx 500 23.12.2026 00:30</code>"
+)
+
+
+class CrashCommandError(ValueError):
+    """Ошибка разбора админской команды /crashx."""
+
+
+@dataclass(frozen=True)
+class CrashSpecialCommand:
+    kind: str  # "set" | "off" | "status"
+    multiplier: float | None = None
+    at: float | None = None
+    at_msk: datetime | None = None
+
+
+def fmt_msk(ts: float) -> str:
+    return datetime.fromtimestamp(ts, tz=MSK).strftime("%d.%m.%Y %H:%M:%S МСК")
+
+
+def _parse_crash_x(raw: str) -> float:
+    s = raw.strip().replace(",", ".")
+    if not re.fullmatch(r"\d+(?:\.\d+)?", s):
+        raise CrashCommandError(f"Не понял множитель: «{raw}». Пример: 10000 или 12.5")
+    try:
+        value = float(s)
+    except ValueError:
+        raise CrashCommandError(f"Не понял множитель: «{raw}».") from None
+    if not math.isfinite(value) or not (MIN_CRASH_MULTIPLIER <= value <= MAX_CRASH_MULTIPLIER):
+        raise CrashCommandError(
+            f"Множитель должен быть от {MIN_CRASH_MULTIPLIER:g} до {MAX_CRASH_MULTIPLIER:g}."
+        )
+    return round(value, 2)
+
+
+def _make_msk_datetime(
+    year: int, month: int, day: int, hour: int, minute: int, second: int
+) -> datetime:
+    try:
+        return datetime(year, month, day, hour, minute, second, tzinfo=MSK)
+    except ValueError:
+        raise CrashCommandError("Такой даты или времени не существует.") from None
+
+
+def _parse_crash_when(raw: str, now: float) -> tuple[float, datetime]:
+    s = raw.strip().replace("\u00a0", " ")
+    now_msk = datetime.fromtimestamp(now, tz=MSK)
+
+    # HH:MM[:SS] — сегодня по МСК, если уже прошло, то завтра.
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})(?::(\d{2}))?", s)
+    if m:
+        hh, mm, ss = int(m[1]), int(m[2]), int(m[3] or 0)
+        dt = _make_msk_datetime(now_msk.year, now_msk.month, now_msk.day, hh, mm, ss)
+        if dt.timestamp() <= now + 1:
+            dt = _make_msk_datetime(
+                (now_msk + timedelta(days=1)).year,
+                (now_msk + timedelta(days=1)).month,
+                (now_msk + timedelta(days=1)).day,
+                hh, mm, ss,
+            )
+        return dt.timestamp(), dt
+
+    # DD.MM.YYYY HH:MM[:SS] — дата по МСК.
+    m = re.fullmatch(
+        r"(\d{2})\.(\d{2})\.(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?", s
+    )
+    if m:
+        dt = _make_msk_datetime(int(m[3]), int(m[2]), int(m[1]), int(m[4]), int(m[5]), int(m[6] or 0))
+        if dt.timestamp() <= now + 1:
+            raise CrashCommandError(f"Время {fmt_msk(dt.timestamp())} уже прошло.")
+        return dt.timestamp(), dt
+
+    # ISO: 2026-12-22T23:20:00+03:00 / 2026-12-22T20:20:00Z / 2026-12-22 23:20 (без зоны = МСК).
+    iso = re.sub(r"^(\d{4}-\d{2}-\d{2})\s+", r"\1T", s)
+    iso = re.sub(r"([+-]\d{2})(\d{2})$", r"\1:\2", iso)
+    try:
+        dt = datetime.fromisoformat(iso.replace("Z", "+00:00").replace("z", "+00:00"))
+    except ValueError:
+        raise CrashCommandError("Не понял время. Пример: 23:20 или 22.12.2026 23:20") from None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=MSK)
+    if dt.timestamp() <= now + 1:
+        raise CrashCommandError(f"Время {fmt_msk(dt.timestamp())} уже прошло.")
+    return dt.timestamp(), dt.astimezone(MSK)
+
+
+def parse_crash_special(text: str, now: float | None = None) -> CrashSpecialCommand:
+    """Разобрать админскую команду /crashx. Время без даты/зоны — по МСК."""
+    if now is None:
+        now = time.time()
+    parts = (text or "").strip().split(maxsplit=1)
+    args = parts[1].strip() if len(parts) > 1 else ""
+    if not args:
+        return CrashSpecialCommand("status")
+    tokens = args.split()
+    if tokens[0].lower() in {"off", "сброс", "отмена", "cancel", "стоп"}:
+        if len(tokens) > 1:
+            raise CrashCommandError("Для отмены напиши просто <code>/crashx off</code>.")
+        return CrashSpecialCommand("off")
+    if len(tokens) < 2:
+        raise CrashCommandError("Укажи множитель и время взлёта.")
+    multiplier = _parse_crash_x(tokens[0])
+    at, at_msk = _parse_crash_when(" ".join(tokens[1:]), now)
+    return CrashSpecialCommand("set", multiplier=multiplier, at=at, at_msk=at_msk)
+
+
+def format_crash_special_set(cmd: CrashSpecialCommand, *, replaced: bool = False) -> str:
+    assert cmd.multiplier is not None and cmd.at is not None
+    text = (
+        "✅ <b>Особый раунд Crash запланирован</b>\n\n"
+        f"Краш: <b>×{cmd.multiplier:g}</b>\n"
+        f"Взлёт: <b>{fmt_msk(cmd.at)}</b>\n"
+        "Фаза ставок откроется заранее (до ~2 мин), чтобы игроки успели поставить."
+    )
+    if replaced:
+        text += "\nПредыдущая точка заменена."
+    if cmd.multiplier > 1000:
+        text += (
+            f"\n<i>Авто-кэшаут в API ограничен ×1000 — ×{cmd.multiplier:g} "
+            "забирается кнопкой «Забрать» вручную.</i>"
+        )
+    return text
+
+
+def format_crash_special_status(info: dict[str, Any] | None) -> str:
+    if not info:
+        return "Особый раунд Crash сейчас не запланирован.\n\n" + CRASH_SPECIAL_USAGE
+    at = float(info["at"])
+    mult = float(info["multiplier"])
+    if info.get("done"):
+        return (
+            f"🎯 Особый раунд <b>×{mult:g}</b> на <b>{fmt_msk(at)}</b> "
+            f"уже сработал (состояние: <code>{html.escape(str(info.get('state', '—')))}</code>)."
+        )
+    return (
+        f"⏳ Запланирован особый раунд: <b>×{mult:g}</b> в <b>{fmt_msk(at)}</b>.\n"
+        "Отменить: <code>/crashx off</code>"
     )
