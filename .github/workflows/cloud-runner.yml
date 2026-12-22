@@ -104,11 +104,11 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8000/api/health
 
-          # DNS/cloudflared иногда регистрируется с задержкой — ждём до 60 секунд.
+          # DNS/cloudflared иногда регистрируется с задержкой — ждём до ~3 минут.
           TUNNEL_OK=0
-          for i in $(seq 1 30); do
-            if curl -fsS "$URL/api/health" >/dev/null 2>&1; then TUNNEL_OK=1; break; fi
-            sleep 2
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 10 "$URL/api/health" >/dev/null 2>&1; then TUNNEL_OK=1; break; fi
+            sleep 3
           done
           if [ "$TUNNEL_OK" -ne 1 ]; then
             echo "tunnel health check failed" >&2
