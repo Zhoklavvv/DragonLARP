@@ -1,5 +1,29 @@
 # HANDOFF — Dragon LARP (17.12.2026)
 
+## Возврат на домен GitHub Actions + резервный SSH-туннель (29.12.2026)
+- Локальный `run.py` (PID 11748/16232, порт 8000, запущен 29.12 22:20 МСК)
+  остановлен; перед этим кнопка меню бота вела на локальный туннель
+  `https://fbf3662f9913c1.app.lhr.life`.
+- 29.12 вечером cloudflared quick tunnels с раннера GitHub перестали отдавать
+  `/api/health` (HTTP 000 по 5 попыткам в run 52579328325 и по 5 попыткам
+  в 52595834598; сам cloudflared precheck был healthy).
+- В `.github/workflows/cloud-runner.yml` (коммит `88a4311`) добавлен резервный
+  провайдер: 3 попытки cloudflared → 3 попытки `ssh -R 80:127.0.0.1:8000
+  nokey@localhost.run` (без `-N`, иначе localhost.run не печатает URL),
+  общие `write_env` / `start_server` / `check_tunnel` / `stop_stack`;
+  `stop_stack` и финальная очистка убивают также `logs/lhr.pid`. Убраны
+  прошедшие env `CRASH_SPECIAL_AT` (теперь точка ставится через `/crashx`).
+- Рабочий run **52597979001** (headSha `88a4311`): 3 попытки cloudflared
+  не помогли, localhost.run сработал с первого раза. Адрес
+  `https://f733ac940749e9.app.lhr.life`, кнопка меню бота
+  `.../?v=20261217t`, `/api/health` → {"status":"ok"} (проверено снаружи
+  и локально). Локальный `.env` WEBAPP_URL обновлён на этот адрес.
+- Если бесплатный домен localhost.run сменится/отвалится посреди цикла —
+  перезапустить workflow (или дождаться планового цикла ~4 ч 50 мин).
+- В рабочей копии остаются незакоммиченными локальные правки `.gitignore`,
+  `app/main.py`, `requirements.txt`, `run.py` и `tools/http_proxy_connect.py`
+  (SSL/прокси для локального запуска) — в облачный код не попали.
+
 ## Админская команда /crashx: назначение x в Crash из Telegram (22.12.2026)
 - `app/admin_ops.py`: `parse_crash_special(text, now)` — чистый разбор команды
   `/crashx` (время без зоны и даты — по МСК, UTC+3):
