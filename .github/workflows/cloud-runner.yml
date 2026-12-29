@@ -65,30 +65,11 @@ jobs:
           set -eu
           mkdir -p data logs
 
-          start_stack() {
-            rm -f logs/cloudflared.log logs/server.log
-            ./cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate > logs/cloudflared.log 2>&1 &
-            echo $! > logs/cloudflared.pid
-
-            URL=""
-            for i in $(seq 1 45); do
-              URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' logs/cloudflared.log | head -n 1 || true)
-              if [ -n "$URL" ]; then break; fi
-              sleep 2
-            done
-            if [ -z "$URL" ]; then
-              cat logs/cloudflared.log
-              echo "cloudflared URL not found" >&2
-              return 1
-            fi
-            echo "Tunnel: $URL"
-            # Даём Cloudflare создать DNS-запись, чтобы первые curl не получили NXDOMAIN.
-            sleep 15
-
+          write_env() {
             cat > .env <<EOF
           BOT_TOKEN=$BOT_TOKEN
           BOT_USERNAME=dragonlarp_bot
-          WEBAPP_URL=$URL
+          WEBAPP_URL=$1
           DEV_MODE=0
           HOST=127.0.0.1
           PORT=8000
@@ -96,12 +77,12 @@ jobs:
           USD_RUB_RATE=90
           START_BALANCE_CENTS=12500
           ADMIN_IDS=6646618952
-          # 23:20 МСК 22.12.2026 — особый раунд Crash с крашем x10000 (взлёт 20:20 UTC).
-          CRASH_SPECIAL_AT=2026-12-22T20:20:00Z
-          CRASH_SPECIAL_MULTIPLIER=10000
           EOF
             chmod 600 .env
+          }
 
+          start_server() {
+            rm -f logs/server.log
             python run.py > logs/server.log 2>&1 &
             echo $! > logs/server.pid
             for i in $(seq 1 60); do
@@ -113,34 +94,101 @@ jobs:
             return 1
           }
 
-          stop_stack() {
-            if [ -f logs/server.pid ]; then kill "$(cat logs/server.pid)" 2>/dev/null || true; fi
-            if [ -f logs/cloudflared.pid ]; then kill "$(cat logs/cloudflared.pid)" 2>/dev/null || true; fi
-            sleep 2
-          }
-
-          # Быстрый туннель иногда не поднимается с первого раза — пробуем новый cloudflared.
-          TUNNEL_OK=0
-          for attempt in 1 2 3 4 5; do
-            echo "=== tunnel attempt $attempt ==="
-            if ! start_stack; then
-              stop_stack
-              continue
-            fi
+          check_tunnel() {
             CODE="000"
-            for i in $(seq 1 25); do
-              CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$URL/api/health" 2>/dev/null || true)
-              if [ "$CODE" = "200" ]; then TUNNEL_OK=1; break; fi
+            for i in $(seq 1 20); do
+              CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "$1/api/health" 2>/dev/null || true)
+              if [ "$CODE" = "200" ]; then return 0; fi
               if [ $((i % 5)) -eq 0 ]; then echo "tunnel check $i: HTTP $CODE"; fi
               sleep 3
             done
-            if [ "$TUNNEL_OK" -eq 1 ]; then break; fi
-            echo "tunnel check failed on attempt $attempt (last HTTP $CODE); restarting cloudflared" >&2
+            echo "last HTTP $CODE" >&2
+            return 1
+          }
+
+          start_cloudflared() {
+            rm -f logs/cloudflared.log
+            ./cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate > logs/cloudflared.log 2>&1 &
+            echo $! > logs/cloudflared.pid
+            URL=""
+            for i in $(seq 1 45); do
+              URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' logs/cloudflared.log | head -n 1 || true)
+              if [ -n "$URL" ]; then break; fi
+              sleep 2
+            done
+            if [ -z "$URL" ]; then
+              cat logs/cloudflared.log
+              echo "cloudflared URL not found" >&2
+              return 1
+            fi
+            echo "$URL"
+            # Даём Cloudflare создать DNS-запись, чтобы первые curl не получили NXDOMAIN.
+            sleep 15
+          }
+
+          start_lhr() {
+            rm -f logs/lhr.log
+            # Без -N: localhost.run печатает адрес в session-канале.
+            ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+              -o ServerAliveInterval=60 -o ConnectTimeout=20 -o ExitOnForwardFailure=yes \
+              -R 80:127.0.0.1:8000 nokey@localhost.run > logs/lhr.log 2>&1 &
+            echo $! > logs/lhr.pid
+            URL=""
+            for i in $(seq 1 45); do
+              URL=$(grep -oE 'https://[a-zA-Z0-9-]+\.app\.lhr\.life' logs/lhr.log | head -n 1 || true)
+              if [ -n "$URL" ]; then break; fi
+              sleep 2
+            done
+            if [ -z "$URL" ]; then
+              cat logs/lhr.log
+              echo "localhost.run URL not found" >&2
+              return 1
+            fi
+            echo "$URL"
+          }
+
+          stop_stack() {
+            for p in server.pid cloudflared.pid lhr.pid; do
+              if [ -f "logs/$p" ]; then kill "$(cat "logs/$p")" 2>/dev/null || true; fi
+            done
+            sleep 2
+          }
+
+          # Основной провайдер — cloudflared quick tunnel; при сбое DNS/edge
+          # переключаемся на localhost.run (SSH-туннель, тоже поднимается с раннера).
+          TUNNEL_OK=0
+          for attempt in 1 2 3; do
+            echo "=== cloudflared attempt $attempt ==="
+            stop_stack
+            URL=$(start_cloudflared || true)
+            if [ -z "$URL" ]; then stop_stack; continue; fi
+            echo "Tunnel: $URL"
+            write_env "$URL"
+            if ! start_server; then stop_stack; continue; fi
+            if check_tunnel "$URL"; then TUNNEL_OK=1; break; fi
+            echo "cloudflared attempt $attempt failed; trying fresh tunnel" >&2
             tail -n 12 logs/cloudflared.log || true
             stop_stack
           done
+
           if [ "$TUNNEL_OK" -ne 1 ]; then
-            echo "tunnel health check failed on all attempts" >&2
+            echo "cloudflared failed on all attempts, switching to localhost.run" >&2
+            for attempt in 1 2 3; do
+              echo "=== localhost.run attempt $attempt ==="
+              stop_stack
+              URL=$(start_lhr || true)
+              if [ -z "$URL" ]; then stop_stack; continue; fi
+              echo "Tunnel (localhost.run): $URL"
+              write_env "$URL"
+              if ! start_server; then stop_stack; continue; fi
+              if check_tunnel "$URL"; then TUNNEL_OK=1; break; fi
+              echo "localhost.run attempt $attempt failed" >&2
+              tail -n 12 logs/lhr.log || true
+              stop_stack
+            done
+          fi
+          if [ "$TUNNEL_OK" -ne 1 ]; then
+            echo "all tunnel providers failed" >&2
             exit 1
           fi
           curl -fsS "$URL/api/health"
@@ -165,6 +213,9 @@ jobs:
           fi
           if [ -f logs/cloudflared.pid ]; then
             kill "$(cat logs/cloudflared.pid)" 2>/dev/null || true
+          fi
+          if [ -f logs/lhr.pid ]; then
+            kill "$(cat logs/lhr.pid)" 2>/dev/null || true
           fi
           sleep 5
           # Гарантированно сливаем WAL в основной файл перед сохранением кеша.
